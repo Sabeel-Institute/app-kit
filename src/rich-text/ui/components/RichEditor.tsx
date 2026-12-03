@@ -48,6 +48,8 @@ import {
   markdownToPhoneEditorHtml,
   phoneHtmlToMarkdown,
   linkTarget,
+  phoneEditorLinks,
+  type LinkSpan,
   type LinkTarget,
   type MentionCandidate,
 } from '../../core';
@@ -339,20 +341,31 @@ export function RichEditor({
       toggleItalic: () => ref.current?.toggleItalic(),
       toggleBullets: () => ref.current?.toggleUnorderedList(),
       toggleNumbers: () => ref.current?.toggleOrderedList(),
-      // The shared link rules decide. The library tells us the link at the
-      // caret (`onLinkDetected`) but not every link in the text, so a
-      // selection reaching across two links widens over the one it reports.
+      // The shared link rules decide, over every link in the text, which
+      // `phoneEditorLinks` reads from the editor's HTML. The library reports
+      // only the link at the caret, and an iPhone not even that at a link's
+      // end (it reads the character after the caret), which opened the panel
+      // as Add a link right after adding one. When the HTML cannot be read
+      // against the text, the reported link is all there is.
       promptLink: () => {
-        const s = sel.current;
+        const s = { ...sel.current };
         const l = linkAt.current;
-        const links = l ? [{ start: l.start, end: l.end, href: l.url }] : [];
-        const target = linkTarget(plain.current, links, { start: s.start, end: s.end });
-        // Until the editor has reported its text, take the words it reported
-        // with the selection or the link.
-        if (target.text === '' && target.end > target.start) {
-          target.text = l && target.start === l.start && target.end === l.end ? l.text : s.text;
-        }
-        setLinkSheet({ open: true, target });
+        const reported = l ? [{ start: l.start, end: l.end, href: l.url }] : [];
+        const open = (links: readonly LinkSpan[]) => {
+          const target = linkTarget(plain.current, links, { start: s.start, end: s.end });
+          // Until the editor has reported its text, take the words it reported
+          // with the selection or the link.
+          if (target.text === '' && target.end > target.start) {
+            target.text = l && target.start === l.start && target.end === l.end ? l.text : s.text;
+          }
+          setLinkSheet({ open: true, target });
+        };
+        const editor = ref.current;
+        if (!editor) return open(reported);
+        editor.getHTML().then(
+          (html) => open(phoneEditorLinks(html, plain.current) ?? reported),
+          () => open(reported),
+        );
       },
     }),
     [],
