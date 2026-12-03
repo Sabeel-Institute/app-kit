@@ -467,8 +467,9 @@ describe('the display HTML the phones render', () => {
         // A no-break space is a space someone typed, kept from collapsing; a
         // zero-width space holds an empty list item open.
         .map((line) => line.replace(/\u00A0/g, ' ').replace(/\u200B/g, ''))
-        // A typed marker is the one thing a phone adds to the words.
-        .map((line) => line.replace(/^(\u2022|\d+\.) /, ''))
+        // A typed marker, or the indent under one, is the one thing a phone
+        // adds to the words.
+        .map((line) => line.replace(/^(\u2022|\d+\.) |^ {2,3}(?=\S)/, ''))
         .filter((line) => line !== '');
       expect(shown, `seed ${seed}: ${html}`).toEqual(words(stored).filter((line) => line !== ''));
     }
@@ -634,5 +635,53 @@ describe('what a phone editor hands back', () => {
     expect(
       htmlToMarkdown('<ul><li>a</li><li><ul><li>b</li></ul></li><li>c</li></ul>'),
     ).toBe('- a\n- b\n- c');
+  });
+});
+
+/*
+ * A LINE BREAK INSIDE A LIST ITEM, ON A PHONE. Neither phone's parser draws a
+ * break inside an `<li>` (Android repeats a numbered item's number on the
+ * second line; iOS runs the lines together), so such a list is written as
+ * lines with typed markers, the lines after an item's first indented under
+ * its words.
+ */
+describe('the phone display of a list item with a line break', () => {
+  it('writes typed markers, numbers once, and indents the second line', () => {
+    expect(richDocToDisplayHtml(parseRich('1. word\n   meaning\n2. two'))).toBe(
+      '<html><p>1. word</p><p>\u00A0\u00A0\u00A0meaning</p><p>2. two</p></html>',
+    );
+    expect(richDocToDisplayHtml(parseRich('- **line**\n  break'))).toBe(
+      '<html><p>\u2022 <b>line</b></p><p>\u00A0\u00A0break</p></html>',
+    );
+  });
+
+  it('leaves a list without breaks as a real list', () => {
+    expect(richDocToDisplayHtml(parseRich('- one\n- two'))).toBe('<html><ul><li>one</li><li>two</li></ul></html>');
+  });
+});
+
+/*
+ * A LINE BREAK INSIDE A LIST ITEM STAYS IN IT (from the LMS). Lexical exports
+ * Shift+Enter in an item as <br>; stored as a bare newline it ended the list,
+ * so a numbered vocabulary list of a word and its meaning came back as three
+ * lists all numbered 1, and opening the answer again saved that.
+ */
+describe('a list item with a line break, from the web editor', () => {
+  const editorHtml =
+    '<ol><li><span>كتاب</span><br><span>book</span></li><li><span>قلم</span><br><span>pen</span></li><li><span>باب</span><br><span>door</span></li></ol>';
+
+  it('stays one numbered list of three items, stored and read back', () => {
+    const stored = htmlToMarkdown(editorHtml);
+    const doc = parseRich(stored);
+    expect(doc.map((b) => b.kind)).toEqual(['numbers']);
+    expect(doc[0].kind === 'numbers' && doc[0].items.length).toBe(3);
+    expect(toPlainText(stored)).toContain('book');
+  });
+
+  it('is canonical as stored, and the editor draws it back as written', () => {
+    const stored = htmlToMarkdown(editorHtml);
+    expect(normalizeMarkdown(stored)).toBe(stored);
+    expect(htmlToMarkdown(markdownToHtml(stored))).toBe(stored);
+    expect(markdownToHtml(stored)).toMatch(/^<ol><li>[^<]*<br>book<\/li>/);
   });
 });

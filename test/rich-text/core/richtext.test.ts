@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  paragraphDirection,
   autolink,
   isSafeHref,
   parseRichForDisplay,
@@ -215,6 +216,14 @@ describe('round trip under fuzz', () => {
     return { kind: 'link', href: 'https://x.test/a(b)', content: [gen(rnd, depth + 1)] };
   };
 
+  // A list item, sometimes with a line break typed inside it (Shift+Enter).
+  const item = (rnd: () => number): RichInline[] =>
+    rnd() < 0.35 ? [gen(rnd), { kind: 'text', text: '\n' }, gen(rnd)] : [gen(rnd)];
+
+  /** What a reader counts: the blocks, and how many items each list has. */
+  const shape = (doc: RichDoc) =>
+    doc.map((b) => (b.kind === 'paragraph' ? 'paragraph' : `${b.kind} of ${b.items.length}`));
+
   it('parse(serialize(doc)) equals doc for 400 seeded documents', () => {
     let checked = 0;
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -225,14 +234,16 @@ describe('round trip under fuzz', () => {
         const r = rnd();
         const inlines = [gen(rnd), gen(rnd)];
         if (r < 0.6) blocks.push({ kind: 'paragraph', content: inlines });
-        else if (r < 0.8) blocks.push({ kind: 'bullets', items: [[gen(rnd)], [gen(rnd)]] });
-        else blocks.push({ kind: 'numbers', items: [[gen(rnd)], [gen(rnd)]] });
+        else if (r < 0.8) blocks.push({ kind: 'bullets', items: [item(rnd), item(rnd)] });
+        else blocks.push({ kind: 'numbers', items: [item(rnd), item(rnd)] });
       }
       const md = serializeRich(blocks);
       // `***x***` is ambiguous in markdown — bold-in-italic and italic-in-bold
       // render identically — so the contract is stated over the CANONICAL form
       // rather than over raw AST equality, which markdown cannot deliver.
       const once = normalizeMarkdown(md);
+      // A break inside an item neither ends its list nor starts a new one.
+      expect(shape(parseRich(md)), `seed ${seed} shape: ${JSON.stringify(md)}`).toEqual(shape(blocks));
       expect(normalizeMarkdown(once), `seed ${seed} idempotence: ${JSON.stringify(md)}`).toBe(once);
       expect(parseRich(once), `seed ${seed} AST stable: ${JSON.stringify(once)}`).toEqual(
         parseRich(normalizeMarkdown(once)),
@@ -323,5 +334,16 @@ describe('autolink (render time only)', () => {
     expect(autolink([{ kind: 'text', text: 'javascript:alert(1)' }])).toEqual([
       { kind: 'text', text: 'javascript:alert(1)' },
     ]);
+  });
+});
+
+describe('paragraphDirection (from the LMS)', () => {
+  it('runs Arabic right to left and English left to right, from the first strong character', () => {
+    expect(paragraphDirection('مِنْ عَلامَةِ الاعْتِمادِ عَلى العَمَلِ')).toBe('rtl');
+    expect(paragraphDirection('Recite slowly, with the vowels as written.')).toBe('ltr');
+    // A number or a bullet first does not decide it.
+    expect(paragraphDirection('1. بسم الله')).toBe('rtl');
+    expect(paragraphDirection('2026-10-13 — due')).toBe('ltr');
+    expect(paragraphDirection('— 123 —')).toBeNull();
   });
 });

@@ -198,15 +198,27 @@ export function decodeDisplayHref(href: string): string {
  *    (1.1.1, both list spans on Android), so an Arabic list would lose its
  *    bullets and its numbers. The whole list changes, because a list split in
  *    two restarts its numbering, and gives up the hanging indent.
+ *  - So does a list holding an item with a line break, each line after the
+ *    first indented under the item's words. Neither phone draws a break
+ *    inside an item: Android gives `line<br>break` a second line but repeats
+ *    a numbered item's number on it, and iOS runs the two lines together, or
+ *    with tags beside the `<br>` adds an empty item between them.
  */
 export function richDocToDisplayHtml(doc: RichDoc): string {
   const line = (nodes: RichInline[], marker = '') =>
     `<p>${displayInline(marker ? [{ kind: 'text', text: marker }, ...nodes] : nodes, { space: true })}</p>`;
   const block = (b: RichBlock): string => {
     if (b.kind === 'paragraph') return splitLines(b.content).map((l) => line(l)).join('');
-    if (b.items.some(readsRightToLeft)) {
+    if (b.items.some((item) => readsRightToLeft(item) || hasLineBreak(item))) {
       return b.items
-        .map((item, i) => line(item, b.kind === 'bullets' ? '\u2022 ' : `${i + 1}. `))
+        .map((item, i) => {
+          const marker = b.kind === 'bullets' ? '\u2022 ' : `${i + 1}. `;
+          // Lines after the first sit under the item's words, not its marker.
+          const under = ' '.repeat(marker.length);
+          return splitLines(item)
+            .map((l, n) => line(l, n === 0 ? marker : under))
+            .join('');
+        })
         .join('');
     }
     const tag = b.kind === 'bullets' ? 'ul' : 'ol';
@@ -288,6 +300,11 @@ const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC\u200F\u061C]/;
  * "strongly left-to-right" that needs no Unicode tables on Hermes. An empty
  * item has nothing to lay out.
  */
+/** Whether an item's text holds a line break, in any of its nodes. */
+function hasLineBreak(nodes: RichInline[]): boolean {
+  return nodes.some((n) => (n.kind === 'text' ? n.text.includes('\n') : hasLineBreak(n.content)));
+}
+
 function readsRightToLeft(nodes: RichInline[]): boolean {
   const flat = (ns: RichInline[]): string =>
     ns.map((n) => (n.kind === 'text' ? n.text : flat(n.content))).join('');
