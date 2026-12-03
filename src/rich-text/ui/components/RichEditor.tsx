@@ -363,7 +363,10 @@ export function RichEditor({
         const editor = ref.current;
         if (!editor) return open(reported);
         editor.getHTML().then(
-          (html) => open(phoneEditorLinks(html, plain.current) ?? reported),
+          (html) => {
+            (globalThis as Record<string, unknown>).__diag = JSON.stringify({ html, plain: plain.current, s, l, links: phoneEditorLinks(html, plain.current) });
+            open(phoneEditorLinks(html, plain.current) ?? reported);
+          },
           () => open(reported),
         );
       },

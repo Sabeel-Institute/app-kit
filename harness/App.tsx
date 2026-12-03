@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -71,6 +71,11 @@ export default function App() {
   const [edited, setEdited] = useState(false);
   const [generation, setGeneration] = useState(0);
 
+  const [diag, setDiag] = useState('');
+  useEffect(() => {
+    const t = setInterval(() => setDiag(String((globalThis as Record<string, unknown>).__diag ?? '')), 300);
+    return () => clearInterval(t);
+  }, []);
   const open = (markdown: string) => {
     setOpened(markdown);
     setDraft(markdown);
@@ -92,6 +97,7 @@ export default function App() {
         <RichTextProvider kit={KIT}>
           <SafeAreaView style={s.screen}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+              <Text testID="diag" style={{ fontSize: 9 }}>{`DRAFT ${JSON.stringify(draft)}\nLINK ${diag}`}</Text>
               <View style={s.row}>
                 {Object.entries(FIXTURES).map(([name, markdown]) => (
                   <Button key={name} label={`Load ${name}`} testID={`load-${name}`} onPress={() => open(markdown)} />

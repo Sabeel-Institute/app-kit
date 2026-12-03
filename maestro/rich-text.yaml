@@ -120,14 +120,37 @@ name: Rich text on a phone
 - tapOn:
     id: "editor"
     point: "95%,10%"
+- takeScreenshot: d1-after-tap
 - pressKey: Enter
+- takeScreenshot: d2-after-enter
 # Below the last line: the caret goes to the end of the text, the link's end.
 - tapOn:
     id: "editor"
     point: "95%,95%"
+- takeScreenshot: d3-after-end-tap
 - tapOn:
     id: "rich-link"
-- assertVisible: "Edit link"
+- takeScreenshot: d4-panel
+- runFlow:
+    when:
+      visible: "Add a link"
+    commands:
+      - tapOn: "Cancel"
+      - tapOn:
+          id: "load-rich"
+- runFlow:
+    when:
+      visible: "Edit link"
+    commands:
+      - tapOn: "Cancel"
+      - tapOn:
+          id: "load-rich"
+- tapOn:
+    id: "editor"
+- takeScreenshot: d5-rich-tapped
+- inputText: "x"
+- takeScreenshot: d6-rich-typed
+- assertVisible: "NEVER-THERE-END-OF-DIAG"
 - assertVisible: "https://ok.test/e"
 - takeScreenshot: 03-edit-link-below-an-empty-item
 - tapOn:
