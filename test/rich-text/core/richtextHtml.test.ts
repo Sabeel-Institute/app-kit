@@ -685,3 +685,23 @@ describe('a list item with a line break, from the web editor', () => {
     expect(markdownToHtml(stored)).toMatch(/^<ol><li>[^<]*<br>book<\/li>/);
   });
 });
+
+/*
+ * NO PHONE EDITOR KEEPS ONE. Android splits the item at the break, iOS joins
+ * its lines without a space ("word" and "meaning" saved as "wordmeaning"), so
+ * the phone editor opens the item already split: both phones show, and save,
+ * an item per line.
+ */
+describe('a list item with a line break, in a phone editor', () => {
+  it('opens as an item per line, marks reopened on each', () => {
+    const stored = htmlToMarkdown('<ol><li><b>word<br>meaning</b></li><li>next</li></ol>');
+    expect(markdownToPhoneEditorHtml(stored)).toBe(
+      '<ol><li><b>word</b></li><li><b>meaning</b></li><li>next</li></ol>',
+    );
+  });
+
+  it('saves the items it showed', () => {
+    const html = markdownToPhoneEditorHtml('- one\n  two');
+    expect(phoneHtmlToMarkdown(html)).toBe('- one\n- two');
+  });
+});

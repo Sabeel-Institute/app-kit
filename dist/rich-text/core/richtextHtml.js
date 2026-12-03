@@ -120,7 +120,11 @@ function markdownToPhoneEditorHtml(markdown) {
         ? splitLines(b.content)
             .map((line) => `<p>${inlineToHtml(line, none)}</p>`)
             .join('')
-        : listToHtml(b, none))
+        : // No phone editor keeps a line break inside a list item (Android
+            // splits the item there, iOS joins its lines without a space), so
+            // the editor opens such an item already split: what it shows is
+            // what it saves, on both phones.
+            listToHtml({ ...b, items: b.items.flatMap((item) => splitLines(item)) }, none))
         .join('<br>');
 }
 /**

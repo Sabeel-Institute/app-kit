@@ -40,3 +40,14 @@ strategy. Read it before changing anything under `src/rich-text/`.
   version floor it needs.
 - Apps pin app-kit by commit; a change here reaches an app only when the
   app moves its pin.
+
+## Phone conformance
+
+`npm run conformance` feeds seeded documents through Node ports of
+react-native-enriched-html's Android and iOS HTML parsers
+(`scripts/richtext-conformance/ports.mjs`) and compares what each phone
+shows and saves with what the browser does. Run it whenever the core's
+converters or the library's version change. Not in CI: it takes about a
+minute per set. The ports model the library at 1.1.1 with `patches/`, and
+the script refuses another version until they have been checked against
+its source.

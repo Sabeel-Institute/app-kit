@@ -30,7 +30,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "typecheck:ui": "tsc -p tsconfig.ui.json --noEmit"
+    "typecheck:ui": "tsc -p tsconfig.ui.json --noEmit",
+    "conformance": "npm run build && node scripts/richtext-conformance.mjs"
   },
   "engines": {
     "node": ">=22"
