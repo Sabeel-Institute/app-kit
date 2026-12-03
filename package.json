@@ -70,5 +70,42 @@
     "react-native-keyboard-controller": "^1.21.14",
     "react-native-reanimated": "^4.5.0"
   },
-  "peerDependenciesMeta": {}
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "lexical": {
+      "optional": true
+    },
+    "@lexical/html": {
+      "optional": true
+    },
+    "@lexical/link": {
+      "optional": true
+    },
+    "@lexical/list": {
+      "optional": true
+    },
+    "@lexical/markdown": {
+      "optional": true
+    },
+    "@lexical/react": {
+      "optional": true
+    },
+    "@lexical/utils": {
+      "optional": true
+    },
+    "react-native-enriched-html": {
+      "optional": true
+    },
+    "react-native-keyboard-controller": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    }
+  }
 }
