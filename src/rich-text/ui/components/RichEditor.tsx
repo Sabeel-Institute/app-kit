@@ -30,8 +30,8 @@
  * un-underlines. `textShortcuts` governs typed triggers, not hardware keys, and
  * the library exposes no opt-out. Documented in the manual.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   useFocusedInputHandler,
   useKeyboardState,
@@ -240,6 +240,8 @@ export function RichEditor({
    * keyboard opening or the card scrolling keeps it honest.
    */
   const fieldRef = useRef<View>(null);
+  /** Whether the editor holds focus: a tap on its edge focuses it only when not. */
+  const focused = useRef(false);
   const [field, setField] = useState<{ x: number; y: number; width: number } | null>(
     null,
   );
@@ -412,75 +414,87 @@ export function RichEditor({
           more — `MentionOverlay` draws the popover at the app root — so this
           View exists only to give the input a box worth measuring. */}
       <View ref={fieldRef} onLayout={measureField}>
-        <EnrichedTextInput
-          ref={ref}
-          defaultValue={initialHtml.current}
-          placeholder={placeholder}
-          placeholderTextColor={t.text.muted}
-          accessibilityLabel={label ?? placeholder}
-          testID={testID}
-          autoFocus={autoFocus}
-          scrollEnabled={false}
-          linkRegex={null}
-          textShortcuts={TEXT_SHORTCUTS}
-          mentionIndicators={candidates ? ['@'] : []}
-          onChangeHtml={(e) => onChangeMarkdown(phoneHtmlToMarkdown(e.nativeEvent.value))}
-          onChangeState={(e) => {
-            const s = e.nativeEvent;
-            setMarks({
-              bold: !!s.bold?.isActive,
-              italic: !!s.italic?.isActive,
-              bullets: !!s.unorderedList?.isActive,
-              numbers: !!s.orderedList?.isActive,
-              link: !!s.link?.isActive,
-            });
+        <FocusOnEdge
+          onPress={() => {
+            if (!focused.current) ref.current?.focus();
           }}
-          onChangeText={(e) => {
-            plain.current = e.nativeEvent.value;
-          }}
-          onLinkDetected={(e) => {
-            linkAt.current = e.url ? { start: e.start, end: e.end, text: e.text, url: e.url } : null;
-          }}
-          onChangeSelection={(e) => {
-            sel.current = {
-              start: e.nativeEvent.start,
-              end: e.nativeEvent.end,
-              text: e.nativeEvent.text ?? '',
-            };
-          }}
-          // The library extracts the query itself, so `activeMentionQuery` —
-          // which exists to find one in a flat string — is simply not needed
-          // here. Start fires with an empty query; change carries the text.
-          onStartMention={() => {
-            setCaret(caretRef.current);
-            setQuery('');
-          }}
-          // The SHARED rule, not the library's. Its own notion of "still in a
-          // mention" looks at the word before the caret with whitespace
-          // boundaries that include `\n`, so putting the caret on the line below
-          // a bare `@` reported an active mention whose query was a line break —
-          // which trims to empty, and empty means "show everyone". Picking from
-          // that list would have inserted the handle at the caret, on the wrong
-          // line, orphaning the `@`. `isMentionQuery` is the same rule web gets
-          // for free from `activeMentionQuery`'s character class.
-          onChangeMention={(e) => setQuery(isMentionQuery(e.text) ? e.text : null)}
-          onEndMention={() => setQuery(null)}
-          onFocus={policy.onFocus}
-          onBlur={policy.onBlur}
-          style={{
-            minHeight,
-            backgroundColor: t.bg.surface,
-            borderColor: t.border.subtle,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderRadius: radius.sm,
-            padding: space.md,
-            color: t.text.primary,
-            // RN's TextInput default is 14, the app's body text is 15. Left
-            // alone, typing and reading the same words differ in size.
-            fontSize: type_.body.fontSize,
-          }}
-          htmlStyle={htmlStyle}
-        />
+        >
+          <EnrichedTextInput
+            ref={ref}
+            defaultValue={initialHtml.current}
+            placeholder={placeholder}
+            placeholderTextColor={t.text.muted}
+            accessibilityLabel={label ?? placeholder}
+            testID={testID}
+            autoFocus={autoFocus}
+            scrollEnabled={false}
+            linkRegex={null}
+            textShortcuts={TEXT_SHORTCUTS}
+            mentionIndicators={candidates ? ['@'] : []}
+            onChangeHtml={(e) => onChangeMarkdown(phoneHtmlToMarkdown(e.nativeEvent.value))}
+            onChangeState={(e) => {
+              const s = e.nativeEvent;
+              setMarks({
+                bold: !!s.bold?.isActive,
+                italic: !!s.italic?.isActive,
+                bullets: !!s.unorderedList?.isActive,
+                numbers: !!s.orderedList?.isActive,
+                link: !!s.link?.isActive,
+              });
+            }}
+            onChangeText={(e) => {
+              plain.current = e.nativeEvent.value;
+            }}
+            onLinkDetected={(e) => {
+              linkAt.current = e.url ? { start: e.start, end: e.end, text: e.text, url: e.url } : null;
+            }}
+            onChangeSelection={(e) => {
+              sel.current = {
+                start: e.nativeEvent.start,
+                end: e.nativeEvent.end,
+                text: e.nativeEvent.text ?? '',
+              };
+            }}
+            // The library extracts the query itself, so `activeMentionQuery` —
+            // which exists to find one in a flat string — is simply not needed
+            // here. Start fires with an empty query; change carries the text.
+            onStartMention={() => {
+              setCaret(caretRef.current);
+              setQuery('');
+            }}
+            // The SHARED rule, not the library's. Its own notion of "still in a
+            // mention" looks at the word before the caret with whitespace
+            // boundaries that include `\n`, so putting the caret on the line below
+            // a bare `@` reported an active mention whose query was a line break —
+            // which trims to empty, and empty means "show everyone". Picking from
+            // that list would have inserted the handle at the caret, on the wrong
+            // line, orphaning the `@`. `isMentionQuery` is the same rule web gets
+            // for free from `activeMentionQuery`'s character class.
+            onChangeMention={(e) => setQuery(isMentionQuery(e.text) ? e.text : null)}
+            onEndMention={() => setQuery(null)}
+            onFocus={() => {
+              focused.current = true;
+              policy.onFocus();
+            }}
+            onBlur={() => {
+              focused.current = false;
+              policy.onBlur();
+            }}
+            style={{
+              minHeight,
+              backgroundColor: t.bg.surface,
+              borderColor: t.border.subtle,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderRadius: radius.sm,
+              padding: space.md,
+              color: t.text.primary,
+              // RN's TextInput default is 14, the app's body text is 15. Left
+              // alone, typing and reading the same words differ in size.
+              fontSize: type_.body.fontSize,
+            }}
+            htmlStyle={htmlStyle}
+          />
+        </FocusOnEdge>
       </View>
 
       <LinkSheet
@@ -508,3 +522,19 @@ const CLOSED_LINK_SHEET: { open: boolean; target: LinkTarget } = {
 const styles = StyleSheet.create({
   wrap: { gap: space.sm },
 });
+
+/**
+ * An iPhone lays the editor's padding out around its text view, not inside
+ * it (the library sets no text inset), so a tap on that border reached
+ * nothing and left the editor unfocused. There a tap anywhere on the field
+ * focuses it. Android's padding is inside its text view, where a tap already
+ * focuses, and its `focus()` collapses the selection, so it gets no wrapper.
+ */
+function FocusOnEdge({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+  if (Platform.OS !== 'ios') return <>{children}</>;
+  return (
+    <Pressable accessible={false} onPress={onPress}>
+      {children}
+    </Pressable>
+  );
+}

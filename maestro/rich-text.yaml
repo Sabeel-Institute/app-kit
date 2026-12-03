@@ -111,20 +111,42 @@ name: Rich text on a phone
       text: "a long link whose words run on across several lines of the box so that a tap in the middle of the field lands inside the link"
     timeout: 10000
 
+# A tap on the editor's border, outside its text, focuses it: an iPhone lays
+# the padding out around its text view, where a tap once reached nothing.
+- tapOn:
+    id: "load-empty"
+- tapOn:
+    id: "editor"
+    point: "50%,4%"
+- inputText: "edge"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "edge"
+    timeout: 10000
+
 # An empty list item above a link, as Enter at the end of an item leaves one:
 # Link at the link's end still opens it as Edit link, and a new name replaces
 # exactly its words (#7). An iPhone keeps a hidden character in the empty
-# item, which its offsets once counted and the panel's did not.
+# item, which its offsets once counted and the panel's did not. Each tap is
+# inside the text, to the right of a line, which puts the caret at its end:
+# "one" is the first line, and after the Enter the link's line is the last.
 - tapOn:
     id: "load-listlink"
 - tapOn:
     id: "editor"
-    point: "95%,10%"
+    point: "85%,22%"
 - pressKey: Enter
-# Below the last line: the caret goes to the end of the text, the link's end.
 - tapOn:
     id: "editor"
-    point: "95%,95%"
+    point: "85%,80%"
 - tapOn:
     id: "rich-link"
 - assertVisible: "Edit link"
@@ -149,7 +171,7 @@ name: Rich text on a phone
 - extendedWaitUntil:
     visible:
       id: "saved"
-      text: "- one[\\s\\S]*\\n\\nsee \\[files\\]\\(https://ok\\.test/e\\)"
+      text: "- one\\n- \\n\\nsee \\[files\\]\\(https://ok\\.test/e\\)"
     timeout: 10000
 
 # Typing on the blank line between two lists writes a line of its own, not

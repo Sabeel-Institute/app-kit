@@ -50,3 +50,8 @@ Unreleased
   item's hidden character, as Android does, so ``phoneEditorLinks``
   answers there. ``decodeDisplayHref`` is gone; both phones hand back a
   tapped address decoded.
+- On an iPhone, typing on the blank line under a list writes a line of
+  its own, not a new item of that list (#8; the library, from 1.3.0).
+- On an iPhone, a tap on the phone editor's border, outside its text,
+  focuses it: the library lays the padding out around its text view, where
+  a tap reached nothing.
