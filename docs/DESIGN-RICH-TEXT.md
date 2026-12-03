@@ -186,31 +186,248 @@ right-to-left item gets the markers the phone library needs to draw it.
 - **The Cloud Functions** use core only. esbuild bundles it into each
   function, so nothing extra is installed on the server.
 
-## Tests and CI
+## Testing
 
-Everything below runs on every pull request to app-kit unless it says
-otherwise. Every new check is broken once and seen to fail before it is
-relied on.
+The bugs found so far are a sample, not the list. A suite that checks only
+those would pass while the next one ships. So the suite is built from the
+*kinds* of failure they belong to, from where our own code sits, and from
+methods that find faults nobody predicted.
 
-- **Core unit tests**: both apps' tests, merged. The link rules get a table
-  test per rule and per edge case above.
-- **Round-trip fuzz**: seeded documents, `parseRich(serializeRich(doc))`
-  keeps every word and link.
-- **Phone conformance**: the Node ports of the phone library's two HTML
-  parsers, compared with the browser. A short run on every pull request; the
-  full run (minutes) nightly and whenever the library's version moves.
-- **A test app** (`harness/`), a small Expo app with no backend. Each screen
-  is one editor, with the stored markdown shown beneath it in plain text and
-  the display drawn from it. Variants: with mentions, without, a long
-  document, right-to-left text. Showing the stored text on screen is what
-  lets the phone tests check what is saved, not only what is drawn.
-- **Browser suite** (Playwright, against the test app's web build): every
-  link rule, typing at link edges, blank lines, mentions, lists with line
-  breaks, pasting, direction. Each checks the stored text exactly.
-- **Phone flows** (Maestro), on the Android emulator and the iPhone
-  simulator: the same cases, each step screenshotted and the stored text
-  asserted. The screenshots are kept as the run's artifact so a person can
-  audit each step, as the apps' native runs do today.
+### Where the risk is
+
+The engines (Lexical, `react-native-enriched-html`) are tested by their
+authors. Our risk is in the code between them and in what we assume about
+them:
+
+```mermaid
+flowchart LR
+  md[(stored markdown)]
+  md -- "markdownToHtml" --> lex[Lexical]
+  lex -- "htmlToMarkdown" --> md
+  md -- "markdownToPhoneEditorHtml" --> phone[enriched-html editor]
+  phone -- "phoneHtmlToMarkdown" --> md
+  md -- "parseRichForDisplay" --> webview[browser display]
+  md -- "richDocToDisplayHtml" --> phoneview[phone display]
+  rules["link rules, mentions,
+  toolbar commands"] -. offsets and nodes .-> lex
+  rules -. offsets and ranges .-> phone
+```
+
+Every arrow is ours. Each converter, each translation of a rule into an
+engine's offsets or nodes, and each assumption about how an engine behaves
+gets tested directly.
+
+### What the bugs so far teach
+
+| Bug | The kind of failure | Where else it could be hiding |
+|---|---|---|
+| A link could not be edited | A user path no test walked | Every toolbar action in every caret and selection state |
+| Adding a link at the cursor linked the text around it | An engine call with a collapsed selection does something else than with a range | Bold, italic, lists and mentions with a collapsed caret; at the start and end of a line, item and document |
+| Lexical threw "selection has been lost" | Editing the engine's model in an order it refuses | Every command that removes or replaces nodes |
+| A blank line showed in a phone but not in a browser | Two surfaces drawing the same text differently | Every element: spacing, list indents, link colour, line height, direction |
+| `[draft](note)` lost its parentheses; a link stopped being one on its *second* save | Escaping that holds for one trip and not for the next | Every character in the escape set, at every position, saved again and again |
+| Android drew a numbered list out of order | The engine's own code, running on two threads | Many views mounting at once; cold starts |
+| iPhone made `<br>` a line break only beside another tag | The engine's parser differs from our idea of HTML | Every HTML shape we hand to either phone parser |
+| The editor came up in Times at 16 points | Something no assertion looked at | Fonts, sizes and colours in each editor and each display |
+| Typing was slow on a busy card | A cost that grows with the screen | Long documents, many comments, many links |
+| A check passed with the feature removed | The test, not the code | Every new check |
+
+### Edge conditions to explore
+
+Beyond what has gone wrong already. Each one becomes test cases, fuzz
+generator weights, or both.
+
+**Characters**
+
+- Arabic with diacritics (harakat), ligatures, Arabic-Indic digits.
+- Mixed right-to-left and left-to-right text in one line.
+- Emoji made of several code points: skin tones, families joined by
+  zero-width joiners, flags.
+- Zero-width characters (ZWJ, ZWNJ), no-break spaces typed by the user,
+  tabs, Windows line endings, U+2028.
+- **A link, bold or mention boundary falling inside one of those
+  clusters.** Offsets are counted in UTF-16 units in JavaScript, Java
+  and iOS, and a boundary between a base letter and its mark, or inside
+  an emoji, corrupts it.
+- Text that looks like markup:
+  - `<b>`, `&amp;`, `&nbsp;` typed as text;
+  - every escape character at the start of a line, at the end, doubled,
+    and beside a mark or a link;
+  - `2026. A good year` and `1)` at the start of a line;
+  - a numbered list that starts at 3.
+
+**Formatting**
+
+- Bold that starts or ends with a space.
+- Bold and italic overlapping without nesting.
+- Marks that partly cover a link, or the other way round.
+- Two bold runs touching.
+- A mark that ends exactly where another starts: a known gap in the
+  parser, kept as a recorded expectation until it is fixed.
+- Empty things: an empty document, only blank lines, an empty list item,
+  a link with no words, a link whose words are its address.
+
+**Links**
+
+- Addresses with parentheses, spaces, `&`, `#`, quotes, percent escapes,
+  non-Latin domains, upper-case schemes, or surrounding whitespace.
+- Unsafe schemes in mixed case or behind control characters or entities
+  (`JaVaScRiPt:`, `\x01javascript:`, `javascript&colon;`), and `data:` and
+  `vbscript:`.
+- Links side by side, at the start or end of a line, item or document,
+  inside a list item.
+- Very long addresses.
+- A bare address next to a real link: the display links bare addresses
+  as it draws, and the two must not overlap.
+
+**Lists**
+
+- Tab and Shift+Tab inside an item: nesting is outside the vocabulary.
+- Enter on an empty item, Backspace at the start of an item.
+- A bullet list straight after a numbered one, and two lists separated by
+  a blank line.
+- A line break inside an item, and a paragraph inside one.
+
+**Editing**
+
+- Every toolbar button in every state: collapsed caret and range; within
+  a word, across marks, across lines and items, the whole document; at the
+  start and end of the document; inside a link, inside a list.
+- Undo and redo after each of our own commands.
+- Select all and delete.
+- Backspace into a link, then typing.
+- Autocorrect changing a word inside a link.
+- Arabic keyboard input, and IME composition for languages that compose,
+  including with `@`.
+- Dictation.
+- The markdown shortcuts the web editor turns on: typing `- `, `1. `,
+  `**x**`, and `# `, which is outside the vocabulary and must not survive
+  as a heading.
+- **Paste** from Google Docs, Word and a web page (headings, tables,
+  images, nested lists, colours), plain text that looks like markdown, a
+  URL over a selection, several paragraphs into a list item or a link.
+  Paste is the main way out-of-vocabulary content gets in.
+
+**Lifecycle**
+
+- The stored text changing under an open editor (someone else saved).
+- Closing the editor, or the screen, while the link panel is open.
+- Rotating, going to the background and coming back.
+- On the web, the editor's code failing to load, and typing before it
+  has.
+
+**Mentions**
+
+- `@` inside an email address, after punctuation, at the start of a line.
+- Arabic names and duplicate names.
+- A mention inside bold, a link or a list.
+- Deleting part of a mention.
+- A mention of someone no longer on the board.
+- The server and the client agreeing on who was mentioned.
+
+**Display**
+
+- The same document drawn the same way in a browser, on Android and on an
+  iPhone: spacing, list markers in right-to-left items, wrapping of long
+  words.
+- Taps landing on the right link after spaces are turned into no-break
+  spaces.
+- Copying text out of the display: no markup characters, and nothing odd
+  pasted elsewhere.
+
+**Old and new app versions**
+
+- What a new build writes, read by the parsers in the builds people
+  have installed today.
+- What old builds wrote, read by the new one.
+
+### Methods
+
+Hand-written cases cover what we can name. These find what we cannot:
+
+1. **Properties, fuzzed, across every converter.** Not only
+   `parseRich(serializeRich(doc))`:
+   - **Saving is stable:** a second save writes the same bytes as the
+     first.
+   - **The web editor round trip,** in a real browser, not a simulated
+     one: markdown, into Lexical, back to markdown, unchanged.
+   - **The phone editor round trip,** through the Node ports of both
+     phone parsers on every pull request, and through the real editor on
+     the Android emulator and the iPhone simulator nightly. The real run
+     also checks the ports themselves, which can drift from the native
+     code.
+   - **The display matches:** the browser's display and each phone's
+     display hold the same words, marks, links and direction.
+   - **No unsafe output:** no text the user typed reaches HTML unescaped,
+     and every link in any output passes `isSafeHref`.
+
+   The generators lean on the edges above: boundaries, escape characters,
+   clusters, right-to-left text. Each failure found is kept as a
+   permanent case.
+2. **Random editing sessions against a model.** The test app exposes its
+   editor to the test. A script plays random sequences of operations
+   (type, select, bold, add, edit or remove a link, Enter, Backspace,
+   lists, undo, paste) on the real editor, and after each step compares
+   the stored text with what a simple reference model in core says it
+   should be. This finds interactions nobody wrote down. It runs on the
+   web on every pull request and on both phones nightly.
+3. **Web against phone.** The same sequence of operations, on the web and
+   on each phone, must store the same text. This is the test of "the same
+   on every surface".
+4. **Assumption tests.** Each thing we rely on an engine to do gets a test
+   of its own, run against the installed engine:
+   - Lexical never extends a link with typed text;
+   - the phone library reports a link's range in the same offsets as the
+     selection;
+   - iPhone's `<br>` handling;
+   - the patch is applied.
+
+   An upgrade that changes one fails by name, not as a mystery three
+   layers up.
+5. **Mutation testing.** A tool changes our code one small edit at a time
+   (flips a condition, drops an escape) and checks that some test fails.
+   Edits no test notices mark holes in the suite. Core runs it nightly.
+   Every hand-written check is also broken once by hand and seen to fail
+   before it is relied on.
+6. **Pictures, compared and looked at.** A fixed set of documents is drawn
+   in the browser, on Android and on the iPhone at every run. Each picture
+   is compared with the last accepted one, and kept for a person to look
+   at. That is how a wrong font or a missing blank line gets caught.
+7. **Old readers.** Today's parsers from Kanban and the LMS are kept as
+   fixtures. Everything the new code writes is read with them, so a change
+   that would show an older installed app something different is known
+   before release, along with which version floor it needs.
+8. **Load and threads.** Many displays mounting at once, repeated cold
+   starts on Android, long documents, and typing speed on a busy screen
+   compared with an empty one.
+9. **Coverage.** Every branch of core and of the editors' command code is
+   covered, or listed as deliberately not covered, with the reason.
+
+Real typing on a phone, with autocorrect, an Arabic keyboard, swipe or
+dictation, can only partly be automated. Those cases get a short written
+check, done on a real phone before each release that changes the editor,
+and each fault it finds becomes an automated case where it can.
+
+### What runs when
+
+| When | What |
+|---|---|
+| Every pull request | Unit and table tests, fuzz properties (a few thousand documents each), the short phone-parser run, assumption tests, the browser suite and random web sessions, the phone flows on both simulators with screenshots and stored-text checks, picture comparison, old readers |
+| Nightly | Long fuzz runs, the full phone-parser run, real phone round trips, random sessions on both phones, mutation testing, load tests |
+| When an engine's version moves | Everything nightly runs, plus the ports checked against the new source before they are trusted |
+
+Each run keeps its screenshots, reports and failing seeds as artifacts. A
+failing seed reruns exactly.
+
+### The test app
+
+A small Expo app with no backend, built for the web, Android and iPhone.
+Each screen is one editor, with the stored markdown shown beneath it in plain
+text and the display drawn from it. Variants: with mentions, without, a long
+document, right-to-left text. Showing the stored text on screen is what lets
+the phone tests check what is saved, not only what is drawn. A test-only
+bridge lets a script drive the editor's commands directly, for the random
+sessions; Maestro drives it as a person would, for real taps and typing.
 
 Whether ci-tools' `native-e2e` can drive an app with no Firebase backend is
 not yet known. If it cannot, app-kit gets that support through a ci-tools
