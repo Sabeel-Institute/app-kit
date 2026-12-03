@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "outDir": "dist/rich-text/core",
+    "rootDir": "src/rich-text/core",
+    "types": []
+  },
+  "include": ["src/rich-text/core/**/*"]
+}
