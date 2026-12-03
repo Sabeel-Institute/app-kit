@@ -403,10 +403,31 @@ Hand-written cases cover what we can name. These find what we cannot:
 9. **Coverage.** Every branch of core and of the editors' command code is
    covered, or listed as deliberately not covered, with the reason.
 
-Real typing on a phone, with autocorrect, an Arabic keyboard, swipe or
-dictation, can only partly be automated. Those cases get a short written
-check, done on a real phone before each release that changes the editor,
-and each fault it finds becomes an automated case where it can.
+### The human script
+
+A person's time is the most expensive check there is, so it is spent only
+where automation cannot reach, and on the things that would hurt most if
+they broke. `docs/HUMAN-CHECKS.md` is a script anyone can follow in about
+fifteen minutes, in a real app's editor on a scratch card or assignment,
+with no knowledge of the code:
+
+- each step is one action and what should be seen, in plain words;
+- the steps are ordered by impact, so a tester with five minutes does the
+  most important five;
+- it covers what only a real phone and a real person exercise: an Arabic
+  keyboard, autocorrect and swipe typing around a link and a mention,
+  dictation, paste from Google Docs and Word on a phone, copying out of the
+  display, opening a link into the real browser, the keyboard over the
+  toolbar on a small phone, and TalkBack and VoiceOver reading the toolbar
+  and a link;
+- it ends with a short form to fill in (device, system version, app
+  version, each step passed or failed, a screenshot of any failure).
+
+It is run before each release that changes rich text, and each failure it
+finds becomes an automated case where one can be written. Until a real
+phone can be driven remotely, the Android emulator stands in for the steps
+that need no physical keyboard or microphone, and the iPhone simulator runs
+in CI.
 
 ### What runs when
 
@@ -461,7 +482,7 @@ Each step is its own pull request, proven before the next.
 - No stored text needs migrating: every change is to how text is drawn,
   edited, or written from now on.
 
-## Decisions to make
+## Decisions (taken 2026-12-02, as recommended)
 
 1. **TypeScript source, no build step** (recommended), or a compiled build
    committed with the source.
