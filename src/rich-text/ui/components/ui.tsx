@@ -17,7 +17,9 @@ export function IconAction({
   onPress,
   disabled,
   selected,
+  testID,
 }: {
+  testID?: string;
   icon: RichIconName;
   label: string;
   onPress: () => void;
@@ -30,6 +32,7 @@ export function IconAction({
   return (
     <Pressable
       accessibilityRole="button"
+      testID={testID}
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, selected }}
       // react-native-web maps no ARIA from `accessibilityState.selected`.
@@ -54,8 +57,10 @@ export function Button({
   variant = 'primary',
   disabled,
   busy,
+  testID,
 }: {
   label: string;
+  testID?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
@@ -67,6 +72,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      testID={testID}
       accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled || busy}
@@ -110,12 +116,14 @@ export const TextField = forwardRef<
     onFocus?: TextInputProps['onFocus'];
     onBlur?: TextInputProps['onBlur'];
     kind?: 'url';
+    testID?: string;
   }
->(function TextField({ value, onChangeText, placeholder, onSubmit, autoFocus, label, onFocus, onBlur, kind }, ref) {
+>(function TextField({ value, onChangeText, placeholder, onSubmit, autoFocus, label, onFocus, onBlur, kind, testID }, ref) {
   const t = useTheme();
   return (
     <TextInput
       ref={ref}
+      testID={testID}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}

@@ -18,6 +18,9 @@ Unreleased
 - The web display runs each paragraph and list item in the direction of
   its first strong letter (from the LMS).
 - The editors take ``label``, what a screen reader calls the field.
+- Test ids on the toolbar (``rich-bold`` … ``rich-link``) and the link
+  panel (``link-address``, ``link-text``, ``link-add``, ``link-save``,
+  ``link-remove``).
 - ``rich-text/ui/display`` and ``rich-text/ui/editor``: the same
   components split, so an app can load the editor on demand.
 - ``scripts/richtext-conformance.mjs``, from Kanban: Node ports of the

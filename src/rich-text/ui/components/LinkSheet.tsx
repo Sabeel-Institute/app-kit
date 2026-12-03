@@ -86,6 +86,7 @@ function LinkFields({
         onChangeText={setHref}
         placeholder="https://…"
         label="Link address"
+        testID="link-address"
         autoFocus
         kind="url"
         onSubmit={save}
@@ -96,6 +97,7 @@ function LinkFields({
         onChangeText={setText}
         placeholder="Text to show"
         label="Text to show"
+        testID="link-text"
       />
       {trimmed.length > 0 && !ok ? (
         <Hint>Links must start with http://, https:// or mailto:.</Hint>
@@ -103,12 +105,13 @@ function LinkFields({
       <Row>
         <Button
           label={confirmLabel}
+          testID={target.kind === 'edit' ? 'link-save' : 'link-add'}
           disabled={!ok}
           onPress={save}
         />
         {/* Not destructive: the words stay, only the address goes, and the
             Link button puts one back. So no confirmation. */}
-        {onRemove ? <Button label="Remove link" variant="secondary" onPress={onRemove} /> : null}
+        {onRemove ? <Button label="Remove link" testID="link-remove" variant="secondary" onPress={onRemove} /> : null}
       </Row>
     </>
   );

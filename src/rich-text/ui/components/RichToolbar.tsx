@@ -49,6 +49,7 @@ export function RichToolbar({
       <IconAction
         icon="format-bold"
         label="Bold"
+        testID="rich-bold"
         selected={marks.bold}
         disabled={disabled}
         onPress={commands.toggleBold}
@@ -56,6 +57,7 @@ export function RichToolbar({
       <IconAction
         icon="format-italic"
         label="Italic"
+        testID="rich-italic"
         selected={marks.italic}
         disabled={disabled}
         onPress={commands.toggleItalic}
@@ -63,6 +65,7 @@ export function RichToolbar({
       <IconAction
         icon="format-list-bulleted"
         label="Bullet list"
+        testID="rich-bullets"
         selected={marks.bullets}
         disabled={disabled}
         onPress={commands.toggleBullets}
@@ -70,6 +73,7 @@ export function RichToolbar({
       <IconAction
         icon="format-list-numbered"
         label="Numbered list"
+        testID="rich-numbers"
         selected={marks.numbers}
         disabled={disabled}
         onPress={commands.toggleNumbers}
@@ -77,6 +81,7 @@ export function RichToolbar({
       <IconAction
         icon="link"
         label="Link"
+        testID="rich-link"
         selected={marks.link}
         disabled={disabled}
         onPress={commands.promptLink}
