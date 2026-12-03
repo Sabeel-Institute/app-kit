@@ -256,7 +256,7 @@ export function displays(lib, md) {
   const web = webLines(doc);
   const and = modelLines(androidDisplayModel(html));
   const im = iosDisplayModel(html);
-  const ios = im.raw ? [{ marker: '', cells: plain(im.text) }] : modelLines(im, { decodeHref: lib.decodeDisplayHref });
+  const ios = im.raw ? [{ marker: '', cells: plain(im.text) }] : modelLines(im);
   return { html, web, and, ios };
 }
 export function roundTrips(lib, md) {
@@ -267,10 +267,9 @@ export function roundTrips(lib, md) {
 }
 
 // What `phoneEditorLinks` reads from an editor's HTML against the links the
-// editor holds, in the offsets its selection uses: Android counts without the
-// zero-width spaces it keeps, an iPhone with them. Null is an answer only
-// where the function says it cannot read (an empty list item); a wrong range
-// never is.
+// editor holds, in the offsets its selection uses: both count without the
+// zero-width spaces they keep. Null is an answer only where the function says
+// it cannot read (text it cannot match); a wrong range never is.
 export function editorLinks(lib, md, surf) {
   const ehtml = `<html>${lib.markdownToPhoneEditorHtml(md)}</html>`;
   let html, raw, spans;
@@ -283,9 +282,9 @@ export function editorLinks(lib, md, surf) {
     const st = iosInputOpen(ehtml);
     html = iosToHtml(st);
     raw = st.text;
-    spans = st.linkRuns(0, raw.length).map((r) => ({ start: r.start, end: r.end, href: lib.decodeDisplayHref(r.link.url) }));
+    spans = st.linkRuns(0, raw.length).map((r) => ({ start: r.start, end: r.end, href: r.link.url }));
   }
-  const visible = (i) => (surf === 'and' ? i - raw.slice(0, i).split(ZWS).length + 1 : i);
+  const visible = (i) => i - raw.slice(0, i).split(ZWS).length + 1;
   // Two touching links to one address are one to the panel, as `phoneEditorLinks` reads them.
   const truth = [];
   for (const x of [...spans].sort((a, b) => a.start - b.start)) {

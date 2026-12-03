@@ -23,9 +23,6 @@ strategy. Read it before changing anything under `src/rich-text/`.
   the stand-ins `theme.ts`, `openLink.ts`, `viewState.ts`,
   `components/ui.tsx` and `components/Sheet.tsx` keep the files' imports
   as they were in Kanban.
-- `patches/`: the patch to `react-native-enriched-html`. Each app applies
-  it on install: `patch-package --patch-dir
-  node_modules/@sabeel-institute/app-kit/patches`.
 - `test/`: Vitest. `npm test`, `npm run typecheck`.
 - `harness/`: an Expo app with one screen of the rich text, never shipped
   to the apps: Load buttons open the editor on a fixture
@@ -36,12 +33,13 @@ strategy. Read it before changing anything under `src/rich-text/`.
 
 ## Installing
 
-`npm run setup`: `npm ci`, then `patch-package` for `patches/`. The root
-manifest has no workspaces and no install, build or prepare script, on
-purpose: an app installs app-kit from git, and npm would otherwise
-"prepare" it, installing every devDependency (Expo, React Native,
-Playwright) into a clone on each cold install of each app.
-`test/repo.test.ts` fails on either, and on a library run unpatched.
+`npm ci`. The root manifest has no workspaces and no install, build or
+prepare script, on purpose: an app installs app-kit from git, and npm
+would otherwise "prepare" it, installing every devDependency (Expo, React
+Native, Playwright) into a clone on each cold install of each app.
+`test/repo.test.ts` fails on either. `react-native-enriched-html` runs
+unpatched: 1.3.0 fixed the Android list race and the address escaping a
+patch here once answered.
 - `maestro/`: the phone checks, run against the harness by
   `scripts/native-e2e.sh android|ios`.
 
@@ -91,6 +89,6 @@ react-native-enriched-html's Android and iOS HTML parsers
 shows and saves with what the browser does. Run it whenever the core's
 converters or the library's version change; CI runs both sets. It also
 checks `phoneEditorLinks`, which reads every link from a phone editor's
-HTML, against the links each library holds. The ports model the library at 1.1.1 with `patches/`, and
-the script refuses another version until they have been checked against
-its source.
+HTML, against the links each library holds. The ports model the library
+at 1.3.0, and the script refuses another version until they have been
+checked against its source.

@@ -13,7 +13,7 @@ from Kanban, and since then each copy has been fixed on its own:
 |---|---|---|
 | Kanban | LMS | `]` inside a link's words is escaped, so the link cannot save broken |
 | Kanban | LMS | An empty bold or italic saves nothing, not visible asterisks |
-| Kanban | LMS | The Android patch to the phone library: a numbered list no longer draws out of order with phantom rows, and a quote or `&` in a link's address survives a phone save |
+| Kanban | LMS | On Android, a numbered list draws in order with no phantom rows, and a quote or `&` in a link's address survives a phone save |
 | Kanban | LMS | Converters of the phone editor's own, so a phone shows and saves line breaks as the text is drawn (the LMS phone editor uses the browser's) |
 | Kanban | LMS | Comments on phones drawn by the library's own text view, so Select all works |
 | Kanban | LMS | The phone conformance check, which compares what each phone shows and saves with what the browser does |
@@ -40,8 +40,6 @@ flowchart TB
     RichEditor (Lexical | enriched-html)
     RichText display, toolbar, link panel,
     mention list"]
-    patch["patches/
-    react-native-enriched-html"]
     ui --> core
   end
   subgraph app["each app"]
@@ -72,7 +70,6 @@ flowchart TB
   and blur handling (`useMentionPolicy`). The mention work moves as it is,
   with its tests: the trigger, the placement over the caret and the
   keyboard handling were each paid for once.
-- **The patch** to `react-native-enriched-html`.
 - **The rules** now written in Kanban's `CLAUDE.md` under "Descriptions and
   comments are rich text" move to app-kit's `CLAUDE.md`. Each app's own file
   then points there.
@@ -154,7 +151,9 @@ that at a link's end (it reads the character after the caret). So before
 the panel opens, the phone editor reads every link from its own HTML
 (`phoneEditorLinks`), and trusts the offsets only when that HTML's text is
 exactly the editor's; otherwise the reported link is all the rules get.
-Conformance checks the reading against both libraries' parsers.
+Both phones count those offsets without the hidden character an empty list
+item holds, as `setLink` and `removeLink` take them. Conformance checks the
+reading against both libraries' parsers.
 
 ### Blank lines between paragraphs
 
@@ -188,12 +187,9 @@ right-to-left item gets the markers the phone library needs to draw it.
   `react-native-reanimated`, `react`, `react-native`. Each app installs them
   and npm refuses an install whose versions disagree with app-kit's. Kanban
   allows minor upgrades today and the LMS pins exact versions; both move to
-  exact versions, because the patch and the conformance ports describe one
-  exact version of the phone library.
-- **The patch** ships in `patches/`, and each app applies it on install:
-  `patch-package --patch-dir node_modules/@sabeel-institute/app-kit/patches`.
-  A test in app-kit's test app fails if the installed library is unpatched,
-  or once upstream no longer needs the patch, as Kanban's does today.
+  exact versions, because the conformance ports describe one exact version
+  of the phone library.
+- **No patch.** The phone library runs as published (1.3.0).
 - **The Cloud Functions** use core only. esbuild bundles it into each
   function, so nothing extra is installed on the server.
 
@@ -405,8 +401,7 @@ Hand-written cases cover what we can name. These find what we cannot:
    - Lexical never extends a link with typed text;
    - the phone library reports a link's range in the same offsets as the
      selection;
-   - iPhone's `<br>` handling;
-   - the patch is applied.
+   - iPhone's `<br>` handling.
 
    An upgrade that changes one fails by name, not as a mystery three
    layers up.
@@ -502,7 +497,7 @@ Each step is its own pull request, proven before the next.
   version floor.
 - **LMS, before its floor moves**: an old LMS already reads `\]` (its parser
   unescapes `]`), and it already writes and reads list line breaks. The
-  phone patch and the display changes are local to the new build. Raising
+  phone library and the display changes are local to the new build. Raising
   its floor is still the simple choice, so that every reader shares one
   copy.
 - No stored text needs migrating: every change is to how text is drawn,

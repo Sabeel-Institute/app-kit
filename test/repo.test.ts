@@ -23,13 +23,4 @@ describe('the repository', () => {
     const harness = json('harness/package.json').dependencies;
     for (const [name, version] of Object.entries(harness)) expect([name, root[name]]).toEqual([name, version]);
   });
-
-  // `npm run setup` applies patches/; a bare `npm ci` does not, and every
-  // phone check would then run the library unpatched.
-  it('runs the library with patches/ applied', () => {
-    const parser = read(
-      'node_modules/react-native-enriched-html/android/src/main/java/com/swmansion/enriched/common/parser/EnrichedParser.java',
-    );
-    expect(parser).toContain('public static synchronized <T> Spanned fromHtml(');
-  });
 });

@@ -11,6 +11,7 @@ export const FIXTURES = {
   rich:
     'Plain, **bold**, *italic* and a [link](https://ok.test/r?a=1&b=2).\n\n- one\n- two\n\n1. first\n2. second\n\nA literal \\* star.',
   itembreak: '- word\n  meaning\n- next',
+  listlink: '- one\n\nsee [docs](https://ok.test/e)',
   arabic: 'مرحبا بكم في الدرس\n\nAn English line\n\n- عنصر عربي\n- English item',
 } as const;
 

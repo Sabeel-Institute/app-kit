@@ -1,4 +1,4 @@
-// Ports of react-native-enriched-html 1.1.1, with this repo's patch, for
+// Ports of react-native-enriched-html 1.3.0, for
 // the HTML subset richDocToDisplayHtml / markdownToPhoneEditorHtml emit:
 // p, br, ul, ol, li, b, i, a. Each function names the native code it mirrors.
 //
@@ -361,9 +361,10 @@ function sbToModel(sb) {
   return { text, ch, markerAt, spans: sb.spans };
 }
 
-// android.text.TextUtils.htmlEncode
-const htmlEncode = (s) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+// EnrichedParser.escapeAttribute and iOS stringByEscapingHtmlAttribute: the
+// same four characters, `&` first.
+const escapeAttribute = (s) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // EnrichedParser.toHtml(Spanned) — what the Android input emits (onChangeHtml).
 function androidToHtml(sb) {
@@ -405,8 +406,7 @@ function androidToHtml(sb) {
       for (const st of style) {
         if (st.kind === 'b') out += '<b>';
         if (st.kind === 'i') out += '<i>';
-        // TextUtils.htmlEncode, which this repo's patch adds.
-        if (st.kind === 'a') out += `<a href="${htmlEncode(st.href)}">`;
+        if (st.kind === 'a') out += `<a href="${escapeAttribute(st.href)}">`;
       }
       withinStyle(i, next);
       for (let j = style.length - 1; j >= 0; j--) {
@@ -497,7 +497,7 @@ export { androidToHtml };
 // iOS — ios/htmlParser/HtmlParser.mm + TextHtmlParser.mm / InputHtmlParser.mm
 // ======================================================================
 
-const TEXT_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'b', 'a', 's', 'mention', 'code', 'u', 'i']);
+const TEXT_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'b', 'a', 's', 'mention', 'code', 'u', 'i', 'span']);
 // [NSCharacterSet whitespaceAndNewlineCharacterSet]: Z* + U+0009–U+000D + U+0085.
 // Control characters are what these sets are made of.
 // eslint-disable-next-line no-control-regex
@@ -506,6 +506,8 @@ const WS_NL = new RegExp('[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\
 // eslint-disable-next-line no-control-regex
 const NL = new RegExp('[\\u000A-\\u000D\\u0085\\u2028\\u2029]');
 
+// stripExtraWhiteSpacesAndNewlines:stripLayout:YES. Inside a text tag a
+// newline becomes a space; outside one, whitespace goes.
 function stripExtra(html) {
   let out = '';
   let tagBuf = '';
@@ -532,7 +534,7 @@ function stripExtra(html) {
         out += c;
         continue;
       }
-      if (depth > 0) out += c;
+      if (depth > 0) out += c === '\n' ? ' ' : c;
       else if (!WS_NL.test(c)) out += c;
     }
   }
@@ -578,17 +580,21 @@ function iosInitially(html) {
   for (const t of ['</p>', '</li>', '</h1>', '</h2>', '</h3>', '</h4>', '</h5>', '</h6>']) f = addNl(f, t, false, true);
   return f;
 }
-// NSString getEscapedCharactersInfoFrom: &amp; &lt; &gt; and numeric only.
+// StringExtension namedHtmlEntities: the names it decodes. Others stay text.
+const IOS_NAMED = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0', ensp: '\u2002', emsp: '\u2003',
+  thinsp: '\u2009', zwnj: '\u200C', zwj: '\u200D', shy: '\u00AD', ndash: '\u2013', mdash: '\u2014',
+  lsquo: '\u2018', rsquo: '\u2019', sbquo: '\u201A', ldquo: '\u201C', rdquo: '\u201D', bdquo: '\u201E',
+  laquo: '\u00AB', raquo: '\u00BB', hellip: '\u2026', bull: '\u2022', middot: '\u00B7', iexcl: '\u00A1',
+  iquest: '\u00BF', copy: '\u00A9', reg: '\u00AE', trade: '\u2122', sect: '\u00A7', para: '\u00B6',
+  deg: '\u00B0', plusmn: '\u00B1', times: '\u00D7', divide: '\u00F7', euro: '\u20AC', cent: '\u00A2',
+  pound: '\u00A3', yen: '\u00A5',
+};
+// NSString getEscapedCharactersInfoFrom: those names, then numeric references.
 function iosEntities(text) {
   const res = new Map();
-  for (const [k, v] of [['&amp;', '&'], ['&lt;', '<'], ['&gt;', '>']]) {
-    let from = 0;
-    for (;;) {
-      const at = text.indexOf(k, from);
-      if (at < 0) break;
-      res.set(at, [k, v]);
-      from = at + k.length;
-    }
+  for (const m of text.matchAll(/&([a-zA-Z0-9]+);/g)) {
+    if (m[1] in IOS_NAMED) res.set(m.index, [m[0], IOS_NAMED[m[1]]]);
   }
   for (const m of text.matchAll(/&#([xX][0-9a-fA-F]+|[0-9]+);/g)) {
     const v = m[1];
@@ -655,7 +661,8 @@ function iosGetTextAndStyles(fixed) {
     } else if (!insideTag) {
       const e = ents.get(i);
       if (e) {
-        plain += e[1];
+        // A newline written as an entity becomes a space.
+        plain += e[1].replace(/\n/g, ' ');
         i += e[0].length - 1;
       } else {
         plain += c;
@@ -675,12 +682,20 @@ function iosGetTextAndStyles(fixed) {
     else if (p.tag === 'a') {
       const m = /href=".+"/.exec(p.params ?? '');
       if (!m) continue;
-      const url = m[0].slice(6, -1);
+      const url = iosUnescapeAttribute(m[0].slice(6, -1));
       styles.push({ ...p, url, linkText: plain.slice(p.start, p.start + p.len) });
     } else if (p.tag === 'p') continue;
     else throw new Error('iOS tag not modelled: ' + p.tag);
   }
   return { plain, styles };
+}
+// NSString stringByUnescapingHtmlAttribute: the text's entity set, applied
+// from the last match back.
+function iosUnescapeAttribute(v) {
+  const ents = [...iosEntities(v)].sort((a, b) => b[0] - a[0]);
+  let out = v;
+  for (const [at, [escaped, decoded]] of ents) out = out.slice(0, at) + decoded + out.slice(at + escaped.length);
+  return out;
 }
 function trimSet(s, re) {
   let a = 0;
@@ -971,11 +986,12 @@ const T = { UL: 2, OL: 3, LINK: 12, B: 16, I: 17 };
 export function iosToHtml(store) {
   const text = store.text;
   if (text.length === 0) return '<html>\n<p></p>\n</html>';
-  const esc = (c) => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // stringByEscapingHtml: & < > and a no-break space as &nbsp;.
+  const esc = (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\u00A0': '&nbsp;' })[c] ?? c;
   const tag = (t, opening, loc) => {
     if (t === T.B) return 'b';
     if (t === T.I) return 'i';
-    if (t === T.LINK) return opening && store.at[loc].link ? `a href="${store.at[loc].link.url}"` : 'a';
+    if (t === T.LINK) return opening && store.at[loc].link ? `a href="${escapeAttribute(store.at[loc].link.url)}"` : 'a';
     return 'li';
   };
   let r = '<html>';
@@ -1090,7 +1106,7 @@ export function iosToHtml(store) {
 // ======================================================================
 // Canonical "what a reader sees": lines of [marker, cells]; cell = char + flags.
 // ======================================================================
-export function modelLines(m, { decodeHref = (h) => h } = {}) {
+export function modelLines(m) {
   const out = [];
   const text = m.text;
   let ps = 0;
@@ -1102,7 +1118,7 @@ export function modelLines(m, { decodeHref = (h) => h } = {}) {
       const c = text[k];
       if (c === ZWS) continue;
       const a = m.ch[k];
-      cells.push({ c: c === '\u00A0' ? ' ' : c, b: a.b, i: a.i, href: a.href == null ? null : decodeHref(a.href) });
+      cells.push({ c: c === '\u00A0' ? ' ' : c, b: a.b, i: a.i, href: a.href });
     }
     out.push({ marker: m.markerAt(ps), cells });
     if (pe >= text.length) break;

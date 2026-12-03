@@ -46,13 +46,6 @@ export declare function markdownToPhoneEditorHtml(markdown: string): string;
  */
 export declare function phoneHtmlToMarkdown(html: string): string;
 /**
- * The address a phone hands back when a link is tapped, as it was before
- * `encodeHref`. iOS returns the attribute as written, escapes included, so
- * `?a=1&b=2` would open as `?a=1&amp;b=2`; Android decodes it already, and
- * decoding twice would turn a literal `&amp;` in an address into `&`.
- */
-export declare function decodeDisplayHref(href: string): string;
-/**
  * The HTML a phone's native text view draws: the one thing here that IS
  * rendered, on Android and iOS only, and never by a browser. Escaping here is
  * what keeps a typed `<script>` as characters on a phone.
@@ -78,7 +71,7 @@ export declare function decodeDisplayHref(href: string): string;
  *    before it marks it, and the gap after the list went with it.
  *  - A list holding a right-to-left item becomes lines with typed markers. The
  *    library paints list markers off the canvas in a right-to-left paragraph
- *    (1.1.1, both list spans on Android), so an Arabic list would lose its
+ *    (1.3.0, both list spans on Android), so an Arabic list would lose its
  *    bullets and its numbers. The whole list changes, because a list split in
  *    two restarts its numbering, and gives up the hanging indent.
  *  - So does a list holding an item with a line break, each line after the
@@ -110,12 +103,11 @@ export declare function htmlToMarkdown(html: string, opts?: {
  * proof: the HTML's text, read as the editor lays it out (a `<p>` or `<li>`
  * per paragraph, a `<br>` between blocks an empty one), must be exactly it,
  * or there is no answer (null) rather than a wrong one. Both phones send that
- * text without the zero-width spaces they keep in empty list items, and
- * Android counts its selection without them too; an iPhone counts them, so an
- * empty list item, the one place an iPhone keeps one, gives null as well.
- * Adjacent pieces of one address are one link, as both editors treat them.
- * An address comes back decoded, as the link panel shows it; an iPhone keeps
- * it as written in the attribute.
+ * text, and count their selections and link ranges, without the zero-width
+ * spaces they keep in empty list items, so the offsets are the ones `setLink`
+ * and `removeLink` take. Adjacent pieces of one address are one link, as both
+ * editors treat them. An address comes back decoded, as the link panel shows
+ * it.
  * `scripts/richtext-conformance.mjs` checks this against both libraries'
  * parsers.
  */

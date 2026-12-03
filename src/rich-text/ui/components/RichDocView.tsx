@@ -6,9 +6,7 @@
  * `selectable` could not be selected at all. So the whole document has to be a
  * single view, and only a real list span keeps a wrapped bullet line indented:
  * a single React Native `Text` puts it back at the left edge. The editor's
- * library already ships such a view, so this adds no library; `patches/`
- * changes one line of its Android parser, and `app/src/richTextSeam.test.ts`
- * holds the library to what this relies on.
+ * library already ships such a view, so this adds no library.
  *
  * The browser keeps `RichDocView.web.tsx`, whose selection already crosses
  * elements. Both take the document `RichText` parsed.
@@ -17,18 +15,15 @@
  * `Text`. Selecting across one still works by dragging a handle over it.
  */
 import { useMemo } from 'react';
-import { Platform } from 'react-native';
 import { EnrichedText } from 'react-native-enriched-html';
-import { decodeDisplayHref, richDocToDisplayHtml, type RichDoc } from '../../core';
+import { richDocToDisplayHtml, type RichDoc } from '../../core';
 import { type, useTheme } from '../theme';
 import { useRichHtmlStyle } from './richHtmlStyle';
 import { openRichHref } from '../openLink';
 
-// iOS hands the address back as written in the HTML, escapes included, so
-// `?a=1&b=2` would open as `?a=1&amp;b=2`. Android has decoded it already.
+// Both phones hand the address back decoded, as it was stored.
 function openLink({ url }: { url: string }) {
-  const href = Platform.OS === 'ios' ? decodeDisplayHref(url) : url;
-  openRichHref(href);
+  openRichHref(url);
 }
 
 export function RichDocView({ doc }: { doc: RichDoc }) {

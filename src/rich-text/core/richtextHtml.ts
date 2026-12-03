@@ -154,24 +154,11 @@ export function phoneHtmlToMarkdown(html: string): string {
 
 /**
  * An address as an attribute value: its quote escaped as well, or a `"` in it
- * would end the attribute early. `decodeDisplayHref` is the inverse.
+ * would end the attribute early. Both phones decode it again, so a tapped
+ * link hands back the address as stored.
  */
 function encodeHref(href: string): string {
   return encodeEntities(href).replace(/"/g, '&quot;');
-}
-
-/**
- * The address a phone hands back when a link is tapped, as it was before
- * `encodeHref`. iOS returns the attribute as written, escapes included, so
- * `?a=1&b=2` would open as `?a=1&amp;b=2`; Android decodes it already, and
- * decoding twice would turn a literal `&amp;` in an address into `&`.
- */
-export function decodeDisplayHref(href: string): string {
-  return href
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
 }
 
 /**
@@ -200,7 +187,7 @@ export function decodeDisplayHref(href: string): string {
  *    before it marks it, and the gap after the list went with it.
  *  - A list holding a right-to-left item becomes lines with typed markers. The
  *    library paints list markers off the canvas in a right-to-left paragraph
- *    (1.1.1, both list spans on Android), so an Arabic list would lose its
+ *    (1.3.0, both list spans on Android), so an Arabic list would lose its
  *    bullets and its numbers. The whole list changes, because a list split in
  *    two restarts its numbering, and gives up the hanging indent.
  *  - So does a list holding an item with a line break, each line after the
@@ -642,12 +629,11 @@ export function htmlToMarkdown(html: string, opts: { phone?: boolean } = {}): st
  * proof: the HTML's text, read as the editor lays it out (a `<p>` or `<li>`
  * per paragraph, a `<br>` between blocks an empty one), must be exactly it,
  * or there is no answer (null) rather than a wrong one. Both phones send that
- * text without the zero-width spaces they keep in empty list items, and
- * Android counts its selection without them too; an iPhone counts them, so an
- * empty list item, the one place an iPhone keeps one, gives null as well.
- * Adjacent pieces of one address are one link, as both editors treat them.
- * An address comes back decoded, as the link panel shows it; an iPhone keeps
- * it as written in the attribute.
+ * text, and count their selections and link ranges, without the zero-width
+ * spaces they keep in empty list items, so the offsets are the ones `setLink`
+ * and `removeLink` take. Adjacent pieces of one address are one link, as both
+ * editors treat them. An address comes back decoded, as the link panel shows
+ * it.
  * `scripts/richtext-conformance.mjs` checks this against both libraries'
  * parsers.
  */
@@ -655,8 +641,6 @@ export function phoneEditorLinks(html: string, text: string): LinkSpan[] | null 
   let flat = '';
   let started = false;
   let depth = 0;
-  let emptyItem = false;
-  const itemStarts: number[] = [];
   const open: { start: number; href: string }[] = [];
   const links: LinkSpan[] = [];
   const paragraph = () => {
@@ -673,7 +657,6 @@ export function phoneEditorLinks(html: string, text: string): LinkSpan[] | null 
       if (name === 'p' || name === 'li') {
         paragraph();
         depth++;
-        if (name === 'li') itemStarts.push(flat.length);
       } else if (name === 'br') {
         if (depth > 0) flat += '\n';
         else paragraph();
@@ -682,7 +665,6 @@ export function phoneEditorLinks(html: string, text: string): LinkSpan[] | null 
       }
     } else if (name === 'p' || name === 'li') {
       depth = Math.max(0, depth - 1);
-      if (name === 'li' && itemStarts.pop() === flat.length) emptyItem = true;
     } else if (name === 'a') {
       const a = open.pop();
       if (!a || flat.length === a.start) continue;
@@ -693,6 +675,6 @@ export function phoneEditorLinks(html: string, text: string): LinkSpan[] | null 
     }
   }
   const same = (a: string) => a.replace(/​/g, '').replace(/ /g, ' ');
-  if (emptyItem || same(flat) !== same(text)) return null;
+  if (same(flat) !== same(text)) return null;
   return links;
 }

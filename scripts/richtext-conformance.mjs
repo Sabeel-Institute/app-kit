@@ -19,7 +19,7 @@
 //
 // Exit 1 when a divergence is not in KNOWN below, or is well commoner than it
 // expects. Exit 2 on bad arguments or a stale build. The ports describe
-// react-native-enriched-html 1.1.1 with patches/; another version
+// react-native-enriched-html 1.3.0; another version
 // is refused until the ports have been checked against its source.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -66,9 +66,9 @@ for (let i = 0; i < argv.length; i += 1) {
 const libPkg = JSON.parse(
   readFileSync(`${root}node_modules/react-native-enriched-html/package.json`, 'utf8'),
 );
-if (libPkg.version !== '1.1.1') {
+if (libPkg.version !== '1.3.0') {
   fail(
-    `react-native-enriched-html is ${libPkg.version}; the ports model 1.1.1. ` +
+    `react-native-enriched-html is ${libPkg.version}; the ports model 1.3.0. ` +
       'Check ports.mjs against the new parsers before trusting a run.',
   );
 }
@@ -95,7 +95,7 @@ const lib = createRequire(import.meta.url)(`${root}dist/rich-text/core/index.js`
  * whitespace.
  */
 const WHY = {
-  'links-unread': 'phoneEditorLinks declines (an empty list item, or text it cannot match): the panel knows only the link at the caret',
+  'links-unread': 'phoneEditorLinks declines (text it cannot match): the panel knows only the link at the caret',
   'links-joined': 'the iPhone joins two touching links in its HTML (the editor ios link class), so the panel edits them as one',
   'links-wrong': 'phoneEditorLinks reads a link at the wrong place: the link panel would edit the wrong words',
   'item-split': 'a line break inside a list item: a phone save splits the item there (no editor makes one)',
@@ -135,10 +135,10 @@ const KNOWN = {
     'editor ios text': 433,
     'editor and item-split': 10,
     'editor ios item-split': 36,
-    // Documents with an empty list item, nearly all of them: the panel then
-    // knows only the link at the caret. Never in realistic documents.
-    'links and links-unread': 1838,
-    'links ios links-unread': 1860,
+    // Documents ending in an empty list item or a blank line, which the
+    // iPhone writes differently from its text: the panel then knows only the
+    // link at the caret. Never in realistic documents.
+    'links ios links-unread': 78,
     'links ios links-joined': 112,
   },
 };

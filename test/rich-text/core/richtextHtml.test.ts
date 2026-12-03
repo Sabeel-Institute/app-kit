@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  decodeDisplayHref,
   htmlToMarkdown,
   markdownToHtml,
   markdownToPhoneEditorHtml,
@@ -384,12 +383,15 @@ describe('the display HTML the phones render', () => {
   });
 
   it('hands back exactly the address that was written, once decoded', () => {
+    // Both phones decode an attribute's entities, `&amp;` last.
+    const decode = (v: string) =>
+      v.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     for (const href of ['https://example.org/f?a=1&b=2', 'https://example.org/a"b<c>', 'https://x.org/&amp;']) {
       const html = richDocToDisplayHtml([
         { kind: 'paragraph', content: [{ kind: 'link', href, content: [{ kind: 'text', text: 'go' }] }] },
       ]);
       const written = /href="([^"]*)"/.exec(html)![1];
-      expect(decodeDisplayHref(written)).toBe(href);
+      expect(decode(written)).toBe(href);
     }
   });
 
@@ -735,7 +737,9 @@ describe('phoneEditorLinks: every link in a phone editor, from its HTML', () => 
     expect(phoneEditorLinks(html, 'one two three\nb')).toBeNull();
   });
 
-  it('gives no answer with an empty list item, where an iPhone counts a hidden character', () => {
-    expect(phoneEditorLinks('<html><ul><li></li></ul><p><a href="https://d.test">d</a></p></html>', '\nd')).toBeNull();
+  it('counts an empty list item as an empty line, hidden character or not (#7)', () => {
+    const at = [{ start: 1, end: 2, href: 'https://d.test' }];
+    expect(phoneEditorLinks('<html><ul><li></li></ul><p><a href="https://d.test">d</a></p></html>', '\nd')).toEqual(at);
+    expect(phoneEditorLinks('<html><ul><li>\u200B</li></ul><p><a href="https://d.test">d</a></p></html>', '\nd')).toEqual(at);
   });
 });

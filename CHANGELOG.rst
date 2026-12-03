@@ -39,4 +39,14 @@ Unreleased
 - An app installing app-kit from git gets its files and nothing else: the
   manifest has no workspaces and no lifecycle script (``build`` is
   ``build:dist``), so npm no longer installs every devDependency into a
-  clone to "prepare" it. ``npm run setup`` installs app-kit itself.
+  clone to "prepare" it.
+- ``react-native-enriched-html`` 1.3.0, unpatched: the library fixed the
+  Android list race and link-address escaping that ``patches/`` answered,
+  and ``patches/`` and ``patch-package`` are gone. The conformance ports
+  follow its parsers (entities, decoded link addresses, a newline in text
+  read as a space).
+- On an iPhone, Link at a link's end opens Edit link while the editor
+  holds an empty list item (#7): the library counts offsets without the
+  item's hidden character, as Android does, so ``phoneEditorLinks``
+  answers there. ``decodeDisplayHref`` is gone; both phones hand back a
+  tapped address decoded.

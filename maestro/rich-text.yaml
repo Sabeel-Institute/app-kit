@@ -111,10 +111,84 @@ name: Rich text on a phone
       text: "a long link whose words run on across several lines of the box so that a tap in the middle of the field lands inside the link"
     timeout: 10000
 
+# An empty list item above a link, as Enter at the end of an item leaves one:
+# Link at the link's end still opens it as Edit link, and a new name replaces
+# exactly its words (#7). An iPhone keeps a hidden character in the empty
+# item, which its offsets once counted and the panel's did not.
+- tapOn:
+    id: "load-listlink"
+- tapOn:
+    id: "editor"
+    point: "95%,10%"
+- pressKey: Enter
+# Below the last line: the caret goes to the end of the text, the link's end.
+- tapOn:
+    id: "editor"
+    point: "95%,95%"
+- tapOn:
+    id: "rich-link"
+- assertVisible: "Edit link"
+- assertVisible: "https://ok.test/e"
+- takeScreenshot: 03-edit-link-below-an-empty-item
+- tapOn:
+    id: "link-text"
+- eraseText: 10
+- inputText: "files"
+- tapOn:
+    id: "link-save"
+- extendedWaitUntil:
+    notVisible: "Edit link"
+    timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "- one[\\s\\S]*\\n\\nsee \\[files\\]\\(https://ok\\.test/e\\)"
+    timeout: 10000
+
+# Typing on the blank line between two lists writes a line of its own, not
+# an item of the list above (#8), and erasing it again saves what was opened.
+# The middle of the editor is that blank line in this fixture.
+- tapOn:
+    id: "load-rich"
+- tapOn:
+    id: "editor"
+- inputText: "x"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "[\\s\\S]*\\n- two\\n\\nx\\n\\n1\\. first[\\s\\S]*"
+    timeout: 10000
+- takeScreenshot: 04-typed-between-lists
+- tapOn:
+    id: "editor"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+
 # Every element of the vocabulary, opened, touched and saved: the same bytes.
-# Then reopened from what was saved, and the same again. The touch is on the
-# first line: typing on the blank line between two lists makes it a list
-# item on an iPhone (#8), which is not what this checks.
+# Then reopened from what was saved, and the same again.
 - tapOn:
     id: "load-rich"
 - tapOn:
@@ -134,7 +208,7 @@ name: Rich text on a phone
     timeout: 10000
 # The typing reached the editor, or the line above proves nothing.
 - assertVisible: "Edited since opened"
-- takeScreenshot: 03-rich-saved
+- takeScreenshot: 05-rich-saved
 - tapOn:
     id: "reopen"
 - tapOn:
@@ -231,4 +305,4 @@ name: Rich text on a phone
 # Nothing was typed here, and the indicator the round trips above rely on
 # says so: it is not simply always on.
 - assertVisible: "Not edited since opened"
-- takeScreenshot: 04-arabic-display
+- takeScreenshot: 06-arabic-display
