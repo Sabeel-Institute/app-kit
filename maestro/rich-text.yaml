@@ -112,11 +112,14 @@ name: Rich text on a phone
     timeout: 10000
 
 # Every element of the vocabulary, opened, touched and saved: the same bytes.
-# Then reopened from what was saved, and the same again.
+# Then reopened from what was saved, and the same again. The touch is on the
+# first line: typing on the blank line between two lists makes it a list
+# item on an iPhone (#8), which is not what this checks.
 - tapOn:
     id: "load-rich"
 - tapOn:
     id: "editor"
+    point: "60%,10%"
 - inputText: "x"
 - eraseText: 1
 - runFlow:
@@ -136,6 +139,7 @@ name: Rich text on a phone
     id: "reopen"
 - tapOn:
     id: "editor"
+    point: "60%,10%"
 - inputText: "x"
 - eraseText: 1
 - runFlow:
