@@ -12,9 +12,20 @@ strategy. Read it before changing anything under `src/rich-text/`.
 ## Layout
 
 - `src/rich-text/core/`: plain TypeScript, no React. Runs in Node, a
-  browser and on phones. Compiled to `dist/` on install (`prepare`), which
-  is what apps, their Cloud Functions and their Node scripts load through
-  the `@sabeel-institute/app-kit/rich-text` export.
+  browser and on phones. Compiled to `dist/` by `npm run build`, and
+  `dist/` is COMMITTED: apps, their Cloud Functions and their Node scripts
+  load it through the `@sabeel-institute/app-kit/rich-text` export, and an
+  install builds nothing. CI fails when `dist/` is not the build of `src/`.
+- `src/rich-text/ui/`: the editors, the display, the toolbar, the link
+  panel and the mention list, shipped as TypeScript source for the app's
+  bundler (`@sabeel-institute/app-kit/rich-text/ui`). They take colours,
+  the app's `Sheet`, its `Icon` and link opening from `RichTextProvider`;
+  the stand-ins `theme.ts`, `openLink.ts`, `viewState.ts`,
+  `components/ui.tsx` and `components/Sheet.tsx` keep the files' imports
+  as they were in Kanban.
+- `patches/`: the patch to `react-native-enriched-html`. Each app applies
+  it on install: `patch-package --patch-dir
+  node_modules/@sabeel-institute/app-kit/patches`.
 - `test/`: Vitest. `npm test`, `npm run typecheck`.
 
 ## Rules

@@ -8,12 +8,16 @@
     "./rich-text": {
       "types": "./dist/rich-text/core/index.d.ts",
       "default": "./dist/rich-text/core/index.js"
-    }
+    },
+    "./rich-text/ui": "./src/rich-text/ui/index.ts"
   },
   "typesVersions": {
     "*": {
       "rich-text": [
         "dist/rich-text/core/index.d.ts"
+      ],
+      "rich-text/ui": [
+        "src/rich-text/ui/index.ts"
       ]
     }
   },
@@ -24,16 +28,47 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck:ui": "tsc -p tsconfig.ui.json --noEmit"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
+    "@lexical/html": "0.52.0",
+    "@lexical/link": "0.52.0",
+    "@lexical/list": "0.52.0",
+    "@lexical/markdown": "0.52.0",
+    "@lexical/react": "0.52.0",
+    "@lexical/utils": "0.52.0",
     "@types/node": "^22.20.7",
+    "@types/react": "19.2.17",
+    "lexical": "0.52.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "react-native": "0.86.3",
+    "react-native-enriched-html": "1.1.1",
+    "react-native-keyboard-controller": "1.21.14",
+    "react-native-reanimated": "4.5.5",
+    "react-native-web": "0.21.4",
+    "react-native-worklets": "0.10.2",
     "typescript": "~6.0.3",
     "vitest": "^4.1.12"
-  }
+  },
+  "peerDependencies": {
+    "react": "19.2.x",
+    "react-native": "0.86.x",
+    "lexical": "0.52.0",
+    "@lexical/html": "0.52.0",
+    "@lexical/link": "0.52.0",
+    "@lexical/list": "0.52.0",
+    "@lexical/markdown": "0.52.0",
+    "@lexical/react": "0.52.0",
+    "@lexical/utils": "0.52.0",
+    "react-native-enriched-html": "1.1.1",
+    "react-native-keyboard-controller": "^1.21.14",
+    "react-native-reanimated": "^4.5.0"
+  },
+  "peerDependenciesMeta": {}
 }

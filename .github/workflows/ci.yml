@@ -19,6 +19,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run typecheck:ui
       - run: npm test
-      - name: The package builds as an app installs it
-        run: npm run build && node -e "const k=require('./dist/rich-text/core'); if (typeof k.parseRich!=='function'||typeof k.linkTarget!=='function') process.exit(1)"
+      # Apps load the compiled core from dist/, committed so an install builds
+      # nothing (a git dependency's prepare would install every devDependency,
+      # React Native included, into each app's install).
+      - name: dist/ is the build of src/
+        run: npm run build && git diff --exit-code -- dist
+      - name: The compiled core loads in Node
+        run: node -e "const k=require('./dist/rich-text/core'); if (typeof k.parseRich!=='function'||typeof k.linkTarget!=='function') process.exit(1)"
