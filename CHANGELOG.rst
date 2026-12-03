@@ -15,6 +15,11 @@ Unreleased
 - The phone editor opens a list item holding a line break as an item per
   line: no phone editor keeps the break (Android split the item, iOS
   joined its lines without a space), so it shows what it saves.
+- The web display runs each paragraph and list item in the direction of
+  its first strong letter (from the LMS).
+- The editors take ``label``, what a screen reader calls the field.
+- ``rich-text/ui/display`` and ``rich-text/ui/editor``: the same
+  components split, so an app can load the editor on demand.
 - ``scripts/richtext-conformance.mjs``, from Kanban: Node ports of the
   phone library's two HTML parsers, and what each phone shows and saves
   against the browser (``npm run conformance``).

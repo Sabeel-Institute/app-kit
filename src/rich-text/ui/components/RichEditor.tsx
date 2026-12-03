@@ -145,6 +145,7 @@ export function RichEditor({
   autoFocus,
   candidates,
   prioritiseUids,
+  label,
   minHeight = 120,
 }: {
   initialMarkdown: string;
@@ -153,6 +154,8 @@ export function RichEditor({
   autoFocus?: boolean;
   candidates?: readonly MentionCandidate[];
   prioritiseUids?: readonly string[];
+  /** What a screen reader calls the field; the placeholder when not given. */
+  label?: string;
   /** Web only — a contenteditable has no placeholder to select on. */
   testID?: string;
   /** Matches the web sibling; the native input sizes itself the same way. */
@@ -400,6 +403,7 @@ export function RichEditor({
           defaultValue={initialHtml.current}
           placeholder={placeholder}
           placeholderTextColor={t.text.muted}
+          accessibilityLabel={label ?? placeholder}
           autoFocus={autoFocus}
           scrollEnabled={false}
           linkRegex={null}

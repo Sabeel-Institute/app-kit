@@ -9,7 +9,9 @@
       "types": "./dist/rich-text/core/index.d.ts",
       "default": "./dist/rich-text/core/index.js"
     },
-    "./rich-text/ui": "./src/rich-text/ui/index.ts"
+    "./rich-text/ui": "./src/rich-text/ui/index.ts",
+    "./rich-text/ui/display": "./src/rich-text/ui/display.ts",
+    "./rich-text/ui/editor": "./src/rich-text/ui/editor.ts"
   },
   "typesVersions": {
     "*": {
@@ -18,6 +20,12 @@
       ],
       "rich-text/ui": [
         "src/rich-text/ui/index.ts"
+      ],
+      "rich-text/ui/display": [
+        "src/rich-text/ui/display.ts"
+      ],
+      "rich-text/ui/editor": [
+        "src/rich-text/ui/editor.ts"
       ]
     }
   },

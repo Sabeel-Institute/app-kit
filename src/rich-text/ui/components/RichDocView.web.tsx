@@ -13,7 +13,7 @@
  */
 import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { RichDoc, RichInline } from '../../core';
+import { paragraphDirection, type RichDoc, type RichInline } from '../../core';
 import { blockGap, space, type, useTheme } from '../theme';
 
 import { openRichHref as openHref } from '../openLink';
@@ -58,14 +58,28 @@ function Inline({ nodes }: { nodes: RichInline[] }) {
 /** A list row: the marker sits in its own column so wrapped text stays aligned. */
 function Row({ marker, nodes }: { marker: string; nodes: RichInline[] }) {
   const t = useTheme();
+  const rtl = rightToLeft(nodes);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, rtl && styles.rowRtl]}>
       <Text style={[type.body, { color: t.text.secondary }, styles.marker]}>{marker}</Text>
-      <Text style={[type.body, { color: t.text.primary }, styles.rowText]}>
+      <Text style={[type.body, { color: t.text.primary }, styles.rowText, rtl && styles.rtl]}>
         <Inline nodes={nodes} />
       </Text>
     </View>
   );
+}
+
+/**
+ * EACH PARAGRAPH RUNS ITS OWN WAY (from the LMS): Arabic right to left,
+ * English left to right, from its first strong letter, so a line of Arabic
+ * and the English explaining it sit one under the other. The phones' text
+ * view does this by itself.
+ */
+function rightToLeft(nodes: RichInline[]): boolean {
+  return paragraphDirection(plain(nodes)) === 'rtl';
+}
+function plain(nodes: RichInline[]): string {
+  return nodes.map((n) => (n.kind === 'text' ? n.text : plain(n.content))).join('');
 }
 
 export function RichDocView({ doc }: { doc: RichDoc }) {
@@ -76,7 +90,7 @@ export function RichDocView({ doc }: { doc: RichDoc }) {
       {doc.map((b, i) => {
         if (b.kind === 'paragraph') {
           return (
-            <Text key={i} selectable style={[type.body, { color: t.text.primary }]}>
+            <Text key={i} selectable style={[type.body, { color: t.text.primary }, rightToLeft(b.content) && styles.rtl]}>
               <Inline nodes={b.content} />
             </Text>
           );
@@ -104,6 +118,8 @@ const styles = StyleSheet.create({
   // A fixed column keeps "10." from shoving its text out of line with "9.".
   marker: { minWidth: 18, textAlign: 'right' },
   rowText: { flex: 1 },
+  rowRtl: { flexDirection: 'row-reverse' },
+  rtl: { writingDirection: 'rtl', textAlign: 'right' },
   bold: { fontWeight: '700' },
   italic: { fontStyle: 'italic' },
   link: { textDecorationLine: 'underline' },

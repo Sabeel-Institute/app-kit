@@ -626,6 +626,7 @@ export function RichEditor({
   prioritiseUids,
   testID,
   minHeight = 120,
+  label,
 }: {
   initialMarkdown: string;
   onChangeMarkdown: (md: string) => void;
@@ -639,6 +640,8 @@ export function RichEditor({
   /** Comments are short; a description-sized box wastes the scarcest thing on
    *  the card screen. */
   minHeight?: number;
+  /** What a screen reader calls the field; the placeholder when not given. */
+  label?: string;
 }) {
   const t = useTheme();
   const [marks, setMarks] = useState<RichMarks>(EMPTY_MARKS);
@@ -770,7 +773,7 @@ export function RichEditor({
             <ContentEditable
               className="sk-rt"
               data-testid={testID}
-              aria-label={placeholder ?? 'Rich text'}
+              aria-label={label ?? placeholder ?? 'Rich text'}
               autoFocus={autoFocus}
               style={{
                 minHeight,
