@@ -36,3 +36,7 @@ Unreleased
   drive it: the browser (``npm run test:web``, from Kanban's rich-text
   suite) and the phones (``maestro/``, on the Android emulator and the
   iPhone simulator), all in CI.
+- An app installing app-kit from git gets its files and nothing else: the
+  manifest has no workspaces and no lifecycle script (``build`` is
+  ``build:dist``), so npm no longer installs every devDependency into a
+  clone to "prepare" it. ``npm run setup`` installs app-kit itself.

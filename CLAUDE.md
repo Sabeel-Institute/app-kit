@@ -12,7 +12,7 @@ strategy. Read it before changing anything under `src/rich-text/`.
 ## Layout
 
 - `src/rich-text/core/`: plain TypeScript, no React. Runs in Node, a
-  browser and on phones. Compiled to `dist/` by `npm run build`, and
+  browser and on phones. Compiled to `dist/` by `npm run build:dist`, and
   `dist/` is COMMITTED: apps, their Cloud Functions and their Node scripts
   load it through the `@sabeel-institute/app-kit/rich-text` export, and an
   install builds nothing. CI fails when `dist/` is not the build of `src/`.
@@ -27,10 +27,21 @@ strategy. Read it before changing anything under `src/rich-text/`.
   it on install: `patch-package --patch-dir
   node_modules/@sabeel-institute/app-kit/patches`.
 - `test/`: Vitest. `npm test`, `npm run typecheck`.
-- `harness/`: an Expo app with one screen of the rich text (an npm
-  workspace, never shipped to the apps): Load buttons open the editor on a
-  fixture (`harness/fixtures.ts`), Save shows what was stored as text, and
-  the display draws it. The browser and phone checks drive it.
+- `harness/`: an Expo app with one screen of the rich text, never shipped
+  to the apps: Load buttons open the editor on a fixture
+  (`harness/fixtures.ts`), Save shows what was stored as text, and the
+  display draws it. The browser and phone checks drive it. Its
+  `package.json` lists its packages for autolinking; they are installed
+  from the root, at the same versions (`test/repo.test.ts`).
+
+## Installing
+
+`npm run setup`: `npm ci`, then `patch-package` for `patches/`. The root
+manifest has no workspaces and no install, build or prepare script, on
+purpose: an app installs app-kit from git, and npm would otherwise
+"prepare" it, installing every devDependency (Expo, React Native,
+Playwright) into a clone on each cold install of each app.
+`test/repo.test.ts` fails on either, and on a library run unpatched.
 - `maestro/`: the phone checks, run against the harness by
   `scripts/native-e2e.sh android|ios`.
 

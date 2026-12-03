@@ -117,6 +117,8 @@ name: Rich text on a phone
 - extendedWaitUntil:
     visible: "Saved as opened"
     timeout: 10000
+# The typing reached the editor, or the line above proves nothing.
+- assertVisible: "Edited since opened"
 - takeScreenshot: 03-rich-saved
 - tapOn:
     id: "reopen"
@@ -134,6 +136,8 @@ name: Rich text on a phone
 - extendedWaitUntil:
     visible: "Saved as opened"
     timeout: 10000
+# The typing reached the editor, or the line above proves nothing.
+- assertVisible: "Edited since opened"
 
 # Lists from the toolbar.
 - tapOn: "Load empty"

@@ -35,22 +35,40 @@
     "patches"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build:dist": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "typecheck:ui": "tsc -p tsconfig.ui.json --noEmit",
-    "conformance": "npm run build && node scripts/richtext-conformance.mjs",
+    "conformance": "npm run build:dist && node scripts/richtext-conformance.mjs",
     "typecheck:harness": "tsc -p harness/tsconfig.json",
-    "test:web": "node scripts/web-e2e.mjs"
+    "test:web": "node scripts/web-e2e.mjs",
+    "setup": "npm ci && patch-package"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
+    "@lexical/html": "0.52.0",
+    "@lexical/link": "0.52.0",
+    "@lexical/list": "0.52.0",
+    "@lexical/markdown": "0.52.0",
+    "@lexical/react": "0.52.0",
+    "@lexical/utils": "0.52.0",
     "@types/node": "^22.20.7",
     "@types/react": "19.2.17",
+    "expo": "~57.0.31",
+    "lexical": "0.52.0",
     "patch-package": "^8.0.1",
     "playwright": "1.64.1",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "react-native": "0.86.3",
+    "react-native-enriched-html": "1.1.1",
+    "react-native-keyboard-controller": "1.21.14",
+    "react-native-reanimated": "4.5.5",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-web": "0.21.4",
+    "react-native-worklets": "0.10.2",
     "typescript": "~6.0.3",
     "vitest": "^4.1.12"
   },
@@ -105,8 +123,5 @@
     "react-native-reanimated": {
       "optional": true
     }
-  },
-  "workspaces": [
-    "harness"
-  ]
+  }
 }

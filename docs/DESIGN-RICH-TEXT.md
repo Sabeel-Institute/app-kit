@@ -174,11 +174,15 @@ right-to-left item gets the markers the phone library needs to draw it.
   `@sabeel-institute/app-kit`, installed from GitHub pinned to a commit, as
   ci-tools is. Two entry points: `@sabeel-institute/app-kit/rich-text`
   (core) and `@sabeel-institute/app-kit/rich-text/ui` (components).
-- **Shipped as TypeScript source, with no build step.** Metro, esbuild
-  (which bundles both apps' Cloud Functions) and Vitest all read TypeScript
-  from `node_modules`, and Metro resolves `.web.tsx` there as it does in the
-  app. app-kit's CI type-checks it with the stricter of the two apps'
-  settings, so it compiles in both.
+- **Core ships compiled, the components as TypeScript source.** Core is
+  built to `dist/`, which is committed, because Node scripts and Cloud
+  Functions load it and Node refuses TypeScript inside `node_modules`. The
+  components are TSX for the app's bundler: Metro resolves `.web.tsx` there
+  as it does in the app. app-kit's CI type-checks them with the stricter of
+  the two apps' settings, so they compile in both. **An install builds
+  nothing**: the manifest has no workspaces and no install, build or
+  prepare script, or npm would install every devDependency into a clone to
+  prepare it on each app's install.
 - **The engines are peer dependencies**: `lexical` and `@lexical/*`,
   `react-native-enriched-html`, `react-native-keyboard-controller`,
   `react-native-reanimated`, `react`, `react-native`. Each app installs them

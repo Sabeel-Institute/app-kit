@@ -6,8 +6,7 @@
   "main": "index.ts",
   "scripts": {
     "web": "expo start --web",
-    "export:web": "expo export --platform web --output-dir dist",
-    "postinstall": "cd .. && patch-package"
+    "export:web": "expo export --platform web --output-dir dist"
   },
   "dependencies": {
     "@lexical/html": "0.52.0",

@@ -1,7 +1,7 @@
 // Expo's Metro config for an app inside the app-kit repository: it watches
 // the repository, so the screen draws app-kit's components from `src/` as
-// they are, and one copy of every package is installed at the root (npm
-// workspaces). Lexical resolves to the one build this bundle is, as in the
+// they are, and one copy of every package is installed at the root (the
+// harness lists its packages for autolinking; nothing installs it). Lexical resolves to the one build this bundle is, as in the
 // apps, or a bundle carries both.
 const { getDefaultConfig } = require('expo/metro-config');
 const path = require('path');

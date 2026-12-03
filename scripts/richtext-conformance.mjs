@@ -12,7 +12,7 @@
 // src/rich-text/core/richtext*.ts change. Not in CI: it takes minutes, and
 // what it guards changes rarely. Build first:
 //
-//   npm run build
+//   npm run build:dist
 //   node scripts/richtext-conformance.mjs                # 20000 documents
 //   node scripts/richtext-conformance.mjs --set plain    # realistic only
 //   node scripts/richtext-conformance.mjs --docs 200000 --from 1 --examples 8
@@ -78,7 +78,7 @@ for (const name of ['richtext', 'richtextHtml']) {
   const src = `${root}src/rich-text/core/${name}.ts`;
   const built = `${root}dist/rich-text/core/${name}.js`;
   if (!existsSync(built) || statSync(built).mtimeMs < statSync(src).mtimeMs) {
-    fail(`dist is older than src/rich-text/core/${name}.ts. Run: npm run build`);
+    fail(`dist is older than src/rich-text/core/${name}.ts. Run: npm run build:dist`);
   }
 }
 const lib = createRequire(import.meta.url)(`${root}dist/rich-text/core/index.js`);

@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm run setup
       - run: npm run typecheck
       - run: npm run typecheck:ui
       - run: npm run typecheck:harness
@@ -31,7 +31,7 @@ jobs:
       # nothing (a git dependency's prepare would install every devDependency,
       # React Native included, into each app's install).
       - name: dist/ is the build of src/
-        run: npm run build && git diff --exit-code -- dist
+        run: npm run build:dist && git diff --exit-code -- dist
       - name: The compiled core loads in Node
         run: node -e "const k=require('./dist/rich-text/core'); if (typeof k.parseRich!=='function'||typeof k.linkTarget!=='function') process.exit(1)"
 
@@ -46,8 +46,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
+      - run: npm run setup
+      - run: npm run build:dist
       - run: node scripts/richtext-conformance.mjs --set plain
       - run: node scripts/richtext-conformance.mjs
 
@@ -60,7 +60,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm run setup
       - run: npx --no playwright install --with-deps chromium
       - run: npm run test:web
       - if: always()
@@ -83,7 +83,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm ci
+      - run: npm run setup
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -133,7 +133,7 @@ jobs:
               .flatMap(([r, l]) => l.map((d) => ({ ...d, r }))).filter((d) => /^iPhone/.test(d.name));
             console.log(phones.sort((a, b) => b.r.localeCompare(a.r, undefined, { numeric: true }))[0].udid);')
           xcrun simctl boot "$udid" &
-      - run: npm ci
+      - run: npm run setup
       - run: scripts/install-maestro.sh
       - name: Native flows on the iPhone simulator
         run: scripts/native-e2e.sh ios

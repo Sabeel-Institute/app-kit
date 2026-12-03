@@ -65,12 +65,21 @@ export default function App() {
   const [opened, setOpened] = useState(() => storage?.getItem(KEY) ?? '');
   const [saved, setSaved] = useState(() => storage?.getItem(KEY) ?? '');
   const [draft, setDraft] = useState(opened);
+  // Whether the editor ever reported something other than what it opened
+  // on: proof that typing reached it, so "Saved as opened" after typing and
+  // erasing is a round trip and not the fixture saved untouched.
+  const [edited, setEdited] = useState(false);
   const [generation, setGeneration] = useState(0);
 
   const open = (markdown: string) => {
     setOpened(markdown);
     setDraft(markdown);
+    setEdited(false);
     setGeneration((g) => g + 1);
+  };
+  const change = (markdown: string) => {
+    setDraft(markdown);
+    if (markdown !== opened) setEdited(true);
   };
   const save = () => {
     setSaved(draft);
@@ -91,7 +100,7 @@ export default function App() {
               <RichEditor
                 key={generation}
                 initialMarkdown={opened}
-                onChangeMarkdown={setDraft}
+                onChangeMarkdown={change}
                 candidates={PEOPLE}
                 label="Text"
                 testID="editor"
@@ -107,6 +116,9 @@ export default function App() {
                 </Text>
                 <Text testID="saved-state" style={s.note}>
                   {saved === opened ? 'Saved as opened' : 'Saved with changes'}
+                </Text>
+                <Text testID="edited" style={s.note}>
+                  {edited ? 'Edited since opened' : 'Not edited since opened'}
                 </Text>
               </Section>
               <Section title="Display">
