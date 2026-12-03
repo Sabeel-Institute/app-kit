@@ -1,0 +1,39 @@
+{
+  "name": "@sabeel-institute/app-kit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared code that runs inside the Sabeel Institute apps",
+  "license": "UNLICENSED",
+  "exports": {
+    "./rich-text": {
+      "types": "./dist/rich-text/core/index.d.ts",
+      "default": "./dist/rich-text/core/index.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "rich-text": [
+        "dist/rich-text/core/index.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "patches"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.12"
+  }
+}
