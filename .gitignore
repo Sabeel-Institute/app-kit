@@ -1,2 +1,8 @@
 node_modules/
 *.log
+harness/android/
+harness/ios/
+harness/dist/
+harness/.expo/
+harness/.metro-cache/
+shots/

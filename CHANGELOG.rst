@@ -25,4 +25,14 @@ Unreleased
   components split, so an app can load the editor on demand.
 - ``scripts/richtext-conformance.mjs``, from Kanban: Node ports of the
   phone library's two HTML parsers, and what each phone shows and saves
-  against the browser (``npm run conformance``).
+  against the browser (``npm run conformance``), in CI.
+- The phone editor reads every link from its own HTML
+  (``phoneEditorLinks``) before opening the link panel. An iPhone reports
+  no link with the caret at a link's end, so the panel opened as Add a
+  link right after adding one; a selection across several links now widens
+  over all of them on a phone too.
+- ``testID`` reaches the phone editor's field.
+- ``harness/``, an app with one screen of rich text, and the checks that
+  drive it: the browser (``npm run test:web``, from Kanban's rich-text
+  suite) and the phones (``maestro/``, on the Android emulator and the
+  iPhone simulator), all in CI.

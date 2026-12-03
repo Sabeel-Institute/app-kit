@@ -29,6 +29,7 @@ import {
   compareDisplay,
   compareRt,
   displays,
+  editorLinks,
   roundTrips,
   show,
   shrink,
@@ -94,6 +95,9 @@ const lib = createRequire(import.meta.url)(`${root}dist/rich-text/core/index.js`
  * whitespace.
  */
 const WHY = {
+  'links-unread': 'phoneEditorLinks declines (an empty list item, or text it cannot match): the panel knows only the link at the caret',
+  'links-joined': 'the iPhone joins two touching links in its HTML (the editor ios link class), so the panel edits them as one',
+  'links-wrong': 'phoneEditorLinks reads a link at the wrong place: the link panel would edit the wrong words',
   'item-split': 'a line break inside a list item: a phone save splits the item there (no editor makes one)',
   'blank-count': 'a blank line more or fewer between two lines',
   'blank-edge': 'a blank line more or fewer at either end',
@@ -131,6 +135,11 @@ const KNOWN = {
     'editor ios text': 433,
     'editor and item-split': 10,
     'editor ios item-split': 36,
+    // Documents with an empty list item, nearly all of them: the panel then
+    // knows only the link at the caret. Never in realistic documents.
+    'links and links-unread': 1838,
+    'links ios links-unread': 1860,
+    'links ios links-joined': 112,
   },
 };
 
@@ -160,6 +169,8 @@ for (let seed = opts.from; seed < opts.from + opts.docs; seed += 1) {
       if (c) record(`display ${surf} ${c.cat}`, md, (m) => dispCat(m, surf)?.cat === c.cat);
       const rc = rtCat(md, surf);
       if (rc) record(`editor ${surf} ${rc.cat}`, md, (m) => rtCat(m, surf)?.cat === rc.cat);
+      const lc = editorLinks(lib, md, surf);
+      if (lc) record(`links ${surf} ${lc.cat}`, md, (m) => editorLinks(lib, m, surf)?.cat === lc.cat);
     }
   } catch (e) {
     errors += 1;
@@ -186,7 +197,9 @@ for (const [key, g] of [...groups].sort()) {
   if (verdict !== 'known') unknown += 1;
   console.log(`\n${verdict} ${key}: ${g.n} (${WHY[cat] ?? cat})`);
   for (const ex of [...g.ex].sort((a, b) => a.length - b.length)) {
-    if (kind === 'display') {
+    if (kind === 'links') {
+      console.log('  md', JSON.stringify(ex), '|', editorLinks(lib, ex, surf)?.detail ?? '');
+    } else if (kind === 'display') {
       const d = displays(lib, ex);
       console.log('  md', JSON.stringify(ex), '| web', show(d.web), `| ${surf}`, show(d[surf]));
     } else {

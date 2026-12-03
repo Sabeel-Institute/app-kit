@@ -10,6 +10,8 @@ import {
   iosDisplayModel,
   modelLines,
   androidEditorRoundTrip,
+  androidEditorOpen,
+  androidToHtml,
   iosInputOpen,
   iosToHtml,
   ZWS,
@@ -262,6 +264,45 @@ export function roundTrips(lib, md) {
   const aHtml = androidEditorRoundTrip(ehtml);
   const iHtml = iosToHtml(iosInputOpen(ehtml));
   return { ehtml, aHtml, iHtml, mdA: lib.phoneHtmlToMarkdown(aHtml), mdI: lib.phoneHtmlToMarkdown(iHtml) };
+}
+
+// What `phoneEditorLinks` reads from an editor's HTML against the links the
+// editor holds, in the offsets its selection uses: Android counts without the
+// zero-width spaces it keeps, an iPhone with them. Null is an answer only
+// where the function says it cannot read (an empty list item); a wrong range
+// never is.
+export function editorLinks(lib, md, surf) {
+  const ehtml = `<html>${lib.markdownToPhoneEditorHtml(md)}</html>`;
+  let html, raw, spans;
+  if (surf === 'and') {
+    const sb = androidEditorOpen(ehtml);
+    html = androidToHtml(sb);
+    raw = sb.text;
+    spans = sb.spans.filter((x) => x.obj.kind === 'a').map((x) => ({ start: x.start, end: x.end, href: x.obj.href }));
+  } else {
+    const st = iosInputOpen(ehtml);
+    html = iosToHtml(st);
+    raw = st.text;
+    spans = st.linkRuns(0, raw.length).map((r) => ({ start: r.start, end: r.end, href: lib.decodeDisplayHref(r.link.url) }));
+  }
+  const visible = (i) => (surf === 'and' ? i - raw.slice(0, i).split(ZWS).length + 1 : i);
+  // Two touching links to one address are one to the panel, as `phoneEditorLinks` reads them.
+  const truth = [];
+  for (const x of [...spans].sort((a, b) => a.start - b.start)) {
+    const t = { start: visible(x.start), end: visible(x.end), href: x.href };
+    const last = truth[truth.length - 1];
+    if (last && last.end === t.start && last.href === t.href) last.end = t.end;
+    else truth.push(t);
+  }
+  const got = lib.phoneEditorLinks(html, raw.split(ZWS).join(''));
+  if (got === null) return { cat: 'links-unread', detail: JSON.stringify(html) };
+  const key = (l) => JSON.stringify([...l].sort((a, b) => a.start - b.start));
+  if (key(got) !== key(truth)) {
+    // The iPhone's own HTML already joins touching links (the "editor ios link" class).
+    const joined = surf === 'ios' && compareRt(lib, md, lib.phoneHtmlToMarkdown(html))?.cat === 'link';
+    return { cat: joined ? 'links-joined' : 'links-wrong', detail: `got ${key(got)} want ${key(truth)}` };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- shrinker

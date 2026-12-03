@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "App kit harness",
+    "slug": "app-kit-harness",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "newArchEnabled": true,
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
+    "ios": {
+      "bundleIdentifier": "org.sabeelinstitute.appkit.harness",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "org.sabeelinstitute.appkit.harness"
+    },
+    "web": {
+      "output": "single"
+    }
+  }
+}

@@ -482,8 +482,16 @@ function androidToHtml(sb) {
 // EnrichedTextInputView.setValue(defaultValue): parseText → fromHtml(...).trimEnd('\n').
 // Watchers are suspended during the transaction, so nothing else runs on open.
 export function androidEditorRoundTrip(html) {
-  return androidToHtml(trimEndNl(androidFromHtml(html)));
+  return androidToHtml(androidEditorOpen(html));
 }
+
+// The Android input's content once it opens `html`: its text, in the offsets
+// its selection uses, and its spans.
+export function androidEditorOpen(html) {
+  return trimEndNl(androidFromHtml(html));
+}
+
+export { androidToHtml };
 
 // ======================================================================
 // iOS — ios/htmlParser/HtmlParser.mm + TextHtmlParser.mm / InputHtmlParser.mm

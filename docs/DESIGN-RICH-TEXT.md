@@ -149,6 +149,13 @@ Never patch a library for behaviour, only for bugs. Where both engines
 already behave the same way, take that. Where they differ or have no say,
 the rule above decides, and our code does it.
 
+A phone editor reports only the link at the caret, and an iPhone not even
+that at a link's end (it reads the character after the caret). So before
+the panel opens, the phone editor reads every link from its own HTML
+(`phoneEditorLinks`), and trusts the offsets only when that HTML's text is
+exactly the editor's; otherwise the reported link is all the rules get.
+Conformance checks the reading against both libraries' parsers.
+
 ### Blank lines between paragraphs
 
 A paragraph break is drawn as a full blank line in a browser, as phones
@@ -192,6 +199,21 @@ The bugs found so far are a sample, not the list. A suite that checks only
 those would pass while the next one ships. So the suite is built from the
 *kinds* of failure they belong to, from where our own code sits, and from
 methods that find faults nobody predicted.
+
+### Where each check runs
+
+| Surface | Check | Runs |
+|---|---|---|
+| Core (Node) | unit and fuzz tests | `npm test`, CI |
+| Both phones' parsers | conformance: Node ports of the library's two HTML parsers against the browser | `npm run conformance`, CI |
+| Browser | `scripts/web-e2e.mjs` drives the harness app's editor, panel, display and mention list | `npm run test:web`, CI |
+| Android | `maestro/` on the emulator, against the harness app | `scripts/native-e2e.sh android`, CI |
+| iPhone | the same flows on the simulator | CI (macOS) |
+| A real phone, a person | `docs/HUMAN-CHECKS.md` | before a release |
+
+Results are read from what the harness stored, not from the screen. Each
+app keeps a short check of its own wiring: the editor opens there, saves
+through its storage and draws back.
 
 ### Where the risk is
 

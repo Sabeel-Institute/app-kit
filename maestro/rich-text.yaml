@@ -1,0 +1,206 @@
+# app-kit's rich text on a phone: the harness app (harness/), on the Android
+# emulator and the iPhone simulator (.github/workflows/native.yml,
+# scripts/native-e2e.sh). Every result is read from what Save stored, shown
+# as text under "Saved", and the screenshots are for a person to look at
+# what only an eye can judge: the display, and its direction.
+appId: org.sabeelinstitute.appkit.harness
+name: Rich text on a phone
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Load empty"
+    timeout: 120000
+
+# Type, bold, and a link added at the caret. Then the Link button with the
+# caret at that link's end must open it as Edit link (#172): an iPhone reports
+# no link there, and opened an empty Add a link.
+- tapOn: "Load empty"
+- tapOn:
+    id: "editor"
+- inputText: "Native line "
+# Each toggle waits for the toolbar to show it took. The space goes before
+# Bold, as people type it: on Android, Bold turned off after a bold run that
+# began with a space adds a space and stays on (a library fault, filed).
+- tapOn: "Bold"
+- extendedWaitUntil:
+    visible:
+      text: "Bold"
+      selected: true
+    timeout: 10000
+- inputText: "bold"
+- tapOn: "Bold"
+- extendedWaitUntil:
+    visible:
+      text: "Bold"
+      selected: false
+    timeout: 10000
+- inputText: " "
+- tapOn: "Link"
+- assertVisible: "Add a link"
+- inputText: "https://ok.test/a"
+- tapOn:
+    id: "link-text"
+- inputText: "site"
+- tapOn: "Add link"
+- extendedWaitUntil:
+    notVisible: "Add a link"
+    timeout: 10000
+- tapOn: "Link"
+- assertVisible: "Edit link"
+- assertVisible: "https://ok.test/a"
+- takeScreenshot: 01-edit-link-from-its-end
+- tapOn:
+    id: "link-text"
+- eraseText: 10
+- inputText: "docs"
+- tapOn: "Save link"
+- extendedWaitUntil:
+    notVisible: "Edit link"
+    timeout: 10000
+# Typing straight after the link stays plain.
+- inputText: "!"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "Native line \\*\\*bold\\*\\* \\[docs\\]\\(https://ok\\.test/a\\)!"
+    timeout: 10000
+- takeScreenshot: 02-typed-and-linked
+
+# The caret in the middle of a link: Edit link over the whole link, then
+# Remove link keeps the words.
+- tapOn: "Load longlink"
+- tapOn:
+    id: "editor"
+- tapOn: "Link"
+- assertVisible: "Edit link"
+- assertVisible: "https://ok.test/long"
+- assertVisible: "a long link whose words run on[\\s\\S]*"
+- tapOn: "Remove link"
+- extendedWaitUntil:
+    notVisible: "Edit link"
+    timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "a long link whose words run on across several lines of the box so that a tap in the middle of the field lands inside the link"
+    timeout: 10000
+
+# Every element of the vocabulary, opened, touched and saved: the same bytes.
+# Then reopened from what was saved, and the same again.
+- tapOn: "Load rich"
+- tapOn:
+    id: "editor"
+- inputText: "x"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+- takeScreenshot: 03-rich-saved
+- tapOn:
+    id: "reopen"
+- tapOn:
+    id: "editor"
+- inputText: "x"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+
+# Lists from the toolbar.
+- tapOn: "Load empty"
+- tapOn:
+    id: "editor"
+- tapOn: "Bullet list"
+- inputText: "one"
+- pressKey: Enter
+- inputText: "two"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "- one\\n- two"
+    timeout: 10000
+
+# An old list item with a line break opens as an item per line, so a save
+# keeps what a phone shows rather than joining the lines.
+- tapOn: "Load itembreak"
+- tapOn:
+    id: "editor"
+- inputText: "x"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "- word\\n- meaning\\n- next"
+    timeout: 10000
+
+# A mention, picked from the list the editor opens.
+- tapOn: "Load empty"
+- tapOn:
+    id: "editor"
+- inputText: "Over to @Sa"
+- tapOn: "Mention Sara Example"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "Over to @sara\\s*"
+    timeout: 10000
+
+# Arabic and English, saved as opened, for the display's direction: Arabic
+# starts on the right, its list item keeps a marker.
+- tapOn: "Load arabic"
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+- takeScreenshot: 04-arabic-display

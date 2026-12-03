@@ -4,9 +4,11 @@ import {
   htmlToMarkdown,
   markdownToHtml,
   markdownToPhoneEditorHtml,
+  phoneEditorLinks,
   phoneHtmlToMarkdown,
   richDocToDisplayHtml,
 } from '../../../src/rich-text/core/richtextHtml';
+import { linkTarget } from '../../../src/rich-text/core/links';
 import { extractMentions, mentionInsertion } from '../../../src/rich-text/core/mentions';
 import {
   normalizeMarkdown,
@@ -703,5 +705,37 @@ describe('a list item with a line break, in a phone editor', () => {
   it('saves the items it showed', () => {
     const html = markdownToPhoneEditorHtml('- one\n  two');
     expect(phoneHtmlToMarkdown(html)).toBe('- one\n- two');
+  });
+});
+
+describe('phoneEditorLinks: every link in a phone editor, from its HTML', () => {
+  // As both editors hand it back: pretty-printed, a <br> between blocks.
+  const html = '<html>\n<p>one <b>two</b> <a href="https://a.test/x?a=1&amp;b=2">three</a></p>\n<br>\n<ul>\n<li><a href="https://b.test">b</a></li>\n</ul>\n</html>';
+  const text = 'one two three\n\nb';
+
+  it('finds each link in the offsets the selection uses, its address decoded', () => {
+    expect(phoneEditorLinks(html, text)).toEqual([
+      { start: 8, end: 13, href: 'https://a.test/x?a=1&b=2' },
+      { start: 15, end: 16, href: 'https://b.test' },
+    ]);
+  });
+
+  it('so the panel edits a link from its end, where an iPhone reports none', () => {
+    const links = phoneEditorLinks(html, text) ?? [];
+    expect(linkTarget(text, links, { start: 13, end: 13 })).toMatchObject({ kind: 'edit', start: 8, end: 13, text: 'three' });
+  });
+
+  it('reads a link Android split around a mark as one', () => {
+    expect(phoneEditorLinks('<html><p><a href="https://c.test">a</a><b><a href="https://c.test">b</a></b></p></html>', 'ab')).toEqual([
+      { start: 0, end: 2, href: 'https://c.test' },
+    ]);
+  });
+
+  it('gives no answer when its reading is not the editor’s text', () => {
+    expect(phoneEditorLinks(html, 'one two three\nb')).toBeNull();
+  });
+
+  it('gives no answer with an empty list item, where an iPhone counts a hidden character', () => {
+    expect(phoneEditorLinks('<html><ul><li></li></ul><p><a href="https://d.test">d</a></p></html>', '\nd')).toBeNull();
   });
 });

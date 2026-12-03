@@ -17,6 +17,7 @@
  * "two boxes doing the same thing" failure the repo already warns about.
  */
 import { type RichDoc } from './richtext';
+import type { LinkSpan } from './links';
 /** What the BROWSER editor (Lexical) opens with: a soft break is a `<br>`, which it keeps. */
 export declare function markdownToHtml(markdown: string): string;
 /**
@@ -98,3 +99,24 @@ export declare function richDocToDisplayHtml(doc: RichDoc): string;
 export declare function htmlToMarkdown(html: string, opts?: {
     phone?: boolean;
 }): string;
+/**
+ * Every link in a phone editor, in the offsets its selection uses, read from
+ * the HTML it hands back (`getHTML`, `onChangeHtml`). The library reports only
+ * the link at the caret, and on an iPhone not even that at a link's END: it
+ * looks at the character after the caret. The link rules (`linkTarget`) need
+ * them all.
+ *
+ * `text` is the editor's own plain text (`onChangeText`), and it is the
+ * proof: the HTML's text, read as the editor lays it out (a `<p>` or `<li>`
+ * per paragraph, a `<br>` between blocks an empty one), must be exactly it,
+ * or there is no answer (null) rather than a wrong one. Both phones send that
+ * text without the zero-width spaces they keep in empty list items, and
+ * Android counts its selection without them too; an iPhone counts them, so an
+ * empty list item, the one place an iPhone keeps one, gives null as well.
+ * Adjacent pieces of one address are one link, as both editors treat them.
+ * An address comes back decoded, as the link panel shows it; an iPhone keeps
+ * it as written in the attribute.
+ * `scripts/richtext-conformance.mjs` checks this against both libraries'
+ * parsers.
+ */
+export declare function phoneEditorLinks(html: string, text: string): LinkSpan[] | null;
