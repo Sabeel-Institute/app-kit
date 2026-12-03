@@ -15,38 +15,45 @@ name: Rich text on a phone
 # Type, bold, and a link added at the caret. Then the Link button with the
 # caret at that link's end must open it as Edit link (#172): an iPhone reports
 # no link there, and opened an empty Add a link.
-- tapOn: "Load empty"
+- tapOn:
+    id: "load-empty"
 - tapOn:
     id: "editor"
-- inputText: "Native line "
-# Each toggle waits for the toolbar to show it took. The space goes before
-# Bold, as people type it: on Android, Bold turned off after a bold run that
-# began with a space adds a space and stays on (a library fault, filed).
-- tapOn: "Bold"
+- inputText: "Native line"
+# Every toolbar and panel control is tapped by its test id: Maestro matches
+# text without regard to case, and Gboard offers a word it has seen ("bold")
+# as a suggestion chip, which a tap on "Bold" hit instead of the toolbar.
+# Each toggle waits for the toolbar to show it took.
+- tapOn:
+    id: "rich-bold"
 - extendedWaitUntil:
     visible:
-      text: "Bold"
+      id: "rich-bold"
       selected: true
     timeout: 10000
-- inputText: "bold"
-- tapOn: "Bold"
+- inputText: " bold"
+- tapOn:
+    id: "rich-bold"
 - extendedWaitUntil:
     visible:
-      text: "Bold"
+      id: "rich-bold"
       selected: false
     timeout: 10000
 - inputText: " "
-- tapOn: "Link"
+- tapOn:
+    id: "rich-link"
 - assertVisible: "Add a link"
 - inputText: "https://ok.test/a"
 - tapOn:
     id: "link-text"
 - inputText: "site"
-- tapOn: "Add link"
+- tapOn:
+    id: "link-add"
 - extendedWaitUntil:
     notVisible: "Add a link"
     timeout: 10000
-- tapOn: "Link"
+- tapOn:
+    id: "rich-link"
 - assertVisible: "Edit link"
 - assertVisible: "https://ok.test/a"
 - takeScreenshot: 01-edit-link-from-its-end
@@ -54,7 +61,8 @@ name: Rich text on a phone
     id: "link-text"
 - eraseText: 10
 - inputText: "docs"
-- tapOn: "Save link"
+- tapOn:
+    id: "link-save"
 - extendedWaitUntil:
     notVisible: "Edit link"
     timeout: 10000
@@ -70,20 +78,23 @@ name: Rich text on a phone
 - extendedWaitUntil:
     visible:
       id: "saved"
-      text: "Native line \\*\\*bold\\*\\* \\[docs\\]\\(https://ok\\.test/a\\)!"
+      text: "Native line\\*\\* bold\\*\\* \\[docs\\]\\(https://ok\\.test/a\\)!"
     timeout: 10000
 - takeScreenshot: 02-typed-and-linked
 
 # The caret in the middle of a link: Edit link over the whole link, then
 # Remove link keeps the words.
-- tapOn: "Load longlink"
+- tapOn:
+    id: "load-longlink"
 - tapOn:
     id: "editor"
-- tapOn: "Link"
+- tapOn:
+    id: "rich-link"
 - assertVisible: "Edit link"
 - assertVisible: "https://ok.test/long"
 - assertVisible: "a long link whose words run on[\\s\\S]*"
-- tapOn: "Remove link"
+- tapOn:
+    id: "link-remove"
 - extendedWaitUntil:
     notVisible: "Edit link"
     timeout: 10000
@@ -102,7 +113,8 @@ name: Rich text on a phone
 
 # Every element of the vocabulary, opened, touched and saved: the same bytes.
 # Then reopened from what was saved, and the same again.
-- tapOn: "Load rich"
+- tapOn:
+    id: "load-rich"
 - tapOn:
     id: "editor"
 - inputText: "x"
@@ -140,10 +152,12 @@ name: Rich text on a phone
 - assertVisible: "Edited since opened"
 
 # Lists from the toolbar.
-- tapOn: "Load empty"
+- tapOn:
+    id: "load-empty"
 - tapOn:
     id: "editor"
-- tapOn: "Bullet list"
+- tapOn:
+    id: "rich-bullets"
 - inputText: "one"
 - pressKey: Enter
 - inputText: "two"
@@ -162,7 +176,8 @@ name: Rich text on a phone
 
 # An old list item with a line break opens as an item per line, so a save
 # keeps what a phone shows rather than joining the lines.
-- tapOn: "Load itembreak"
+- tapOn:
+    id: "load-itembreak"
 - tapOn:
     id: "editor"
 - inputText: "x"
@@ -181,7 +196,8 @@ name: Rich text on a phone
     timeout: 10000
 
 # A mention, picked from the list the editor opens.
-- tapOn: "Load empty"
+- tapOn:
+    id: "load-empty"
 - tapOn:
     id: "editor"
 - inputText: "Over to @Sa"
@@ -201,10 +217,14 @@ name: Rich text on a phone
 
 # Arabic and English, saved as opened, for the display's direction: Arabic
 # starts on the right, its list item keeps a marker.
-- tapOn: "Load arabic"
+- tapOn:
+    id: "load-arabic"
 - tapOn:
     id: "save"
 - extendedWaitUntil:
     visible: "Saved as opened"
     timeout: 10000
+# Nothing was typed here, and the indicator the round trips above rely on
+# says so: it is not simply always on.
+- assertVisible: "Not edited since opened"
 - takeScreenshot: 04-arabic-display
