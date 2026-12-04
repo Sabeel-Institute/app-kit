@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
@@ -84,13 +85,16 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+        timeout-minutes: 15
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: scripts/install-maestro.sh
+        timeout-minutes: 10
       - name: Native flows on the Android emulator
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -108,7 +112,12 @@ jobs:
           path: shots/native/
           retention-days: 14
 
+  # The iPhone flows run on every main push, and on a pull request only with
+  # the `ios` label (adding it starts them), as in the apps, whose own
+  # iPhone flows gate each release: a macOS runner on every pull request
+  # held the organisation's few for 30 minutes or more a run.
   ios:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ios')
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -134,8 +143,11 @@ jobs:
             console.log(phones.sort((a, b) => b.r.localeCompare(a.r, undefined, { numeric: true }))[0].udid);')
           xcrun simctl boot "$udid" &
       - run: npm ci
+        timeout-minutes: 15
       - run: scripts/install-maestro.sh
+        timeout-minutes: 10
       - name: Native flows on the iPhone simulator
+        timeout-minutes: 60
         run: scripts/native-e2e.sh ios
       - if: always()
         uses: actions/upload-artifact@v7
