@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  decodeDisplayHref,
   htmlToMarkdown,
   markdownToHtml,
   markdownToPhoneEditorHtml,
+  phoneEditorLinks,
   phoneHtmlToMarkdown,
   richDocToDisplayHtml,
 } from '../../../src/rich-text/core/richtextHtml';
+import { linkTarget } from '../../../src/rich-text/core/links';
 import { extractMentions, mentionInsertion } from '../../../src/rich-text/core/mentions';
 import {
   normalizeMarkdown,
@@ -382,12 +383,15 @@ describe('the display HTML the phones render', () => {
   });
 
   it('hands back exactly the address that was written, once decoded', () => {
+    // Both phones decode an attribute's entities, `&amp;` last.
+    const decode = (v: string) =>
+      v.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     for (const href of ['https://example.org/f?a=1&b=2', 'https://example.org/a"b<c>', 'https://x.org/&amp;']) {
       const html = richDocToDisplayHtml([
         { kind: 'paragraph', content: [{ kind: 'link', href, content: [{ kind: 'text', text: 'go' }] }] },
       ]);
       const written = /href="([^"]*)"/.exec(html)![1];
-      expect(decodeDisplayHref(written)).toBe(href);
+      expect(decode(written)).toBe(href);
     }
   });
 
@@ -683,5 +687,59 @@ describe('a list item with a line break, from the web editor', () => {
     expect(normalizeMarkdown(stored)).toBe(stored);
     expect(htmlToMarkdown(markdownToHtml(stored))).toBe(stored);
     expect(markdownToHtml(stored)).toMatch(/^<ol><li>[^<]*<br>book<\/li>/);
+  });
+});
+
+/*
+ * NO PHONE EDITOR KEEPS ONE. Android splits the item at the break, iOS joins
+ * its lines without a space ("word" and "meaning" saved as "wordmeaning"), so
+ * the phone editor opens the item already split: both phones show, and save,
+ * an item per line.
+ */
+describe('a list item with a line break, in a phone editor', () => {
+  it('opens as an item per line, marks reopened on each', () => {
+    const stored = htmlToMarkdown('<ol><li><b>word<br>meaning</b></li><li>next</li></ol>');
+    expect(markdownToPhoneEditorHtml(stored)).toBe(
+      '<ol><li><b>word</b></li><li><b>meaning</b></li><li>next</li></ol>',
+    );
+  });
+
+  it('saves the items it showed', () => {
+    const html = markdownToPhoneEditorHtml('- one\n  two');
+    expect(phoneHtmlToMarkdown(html)).toBe('- one\n- two');
+  });
+});
+
+describe('phoneEditorLinks: every link in a phone editor, from its HTML', () => {
+  // As both editors hand it back: pretty-printed, a <br> between blocks.
+  const html = '<html>\n<p>one <b>two</b> <a href="https://a.test/x?a=1&amp;b=2">three</a></p>\n<br>\n<ul>\n<li><a href="https://b.test">b</a></li>\n</ul>\n</html>';
+  const text = 'one two three\n\nb';
+
+  it('finds each link in the offsets the selection uses, its address decoded', () => {
+    expect(phoneEditorLinks(html, text)).toEqual([
+      { start: 8, end: 13, href: 'https://a.test/x?a=1&b=2' },
+      { start: 15, end: 16, href: 'https://b.test' },
+    ]);
+  });
+
+  it('so the panel edits a link from its end, where an iPhone reports none', () => {
+    const links = phoneEditorLinks(html, text) ?? [];
+    expect(linkTarget(text, links, { start: 13, end: 13 })).toMatchObject({ kind: 'edit', start: 8, end: 13, text: 'three' });
+  });
+
+  it('reads a link Android split around a mark as one', () => {
+    expect(phoneEditorLinks('<html><p><a href="https://c.test">a</a><b><a href="https://c.test">b</a></b></p></html>', 'ab')).toEqual([
+      { start: 0, end: 2, href: 'https://c.test' },
+    ]);
+  });
+
+  it('gives no answer when its reading is not the editor’s text', () => {
+    expect(phoneEditorLinks(html, 'one two three\nb')).toBeNull();
+  });
+
+  it('counts an empty list item as an empty line, hidden character or not (#7)', () => {
+    const at = [{ start: 1, end: 2, href: 'https://d.test' }];
+    expect(phoneEditorLinks('<html><ul><li></li></ul><p><a href="https://d.test">d</a></p></html>', '\nd')).toEqual(at);
+    expect(phoneEditorLinks('<html><ul><li>\u200B</li></ul><p><a href="https://d.test">d</a></p></html>', '\nd')).toEqual(at);
   });
 });

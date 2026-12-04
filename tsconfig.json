@@ -11,8 +11,16 @@
     "noFallthroughCasesInSwitch": true,
     "module": "commonjs",
     "target": "es2022",
-    "lib": ["es2022"],
-    "types": ["node"]
+    "lib": [
+      "es2022"
+    ],
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/rich-text/core/**/*", "test/**/*"]
+  "include": [
+    "src/rich-text/core/**/*",
+    "src/rich-text/ui/components/mentionAnchor.ts",
+    "test/**/*"
+  ]
 }

@@ -24,6 +24,7 @@ import {
   type RichDoc,
   type RichInline,
 } from './richtext';
+import type { LinkSpan } from './links';
 
 /** Tags whose CONTENT is dropped as well as the tag. */
 const DROP_CONTENT = new Set(['script', 'style', 'head', 'title', 'img']);
@@ -131,7 +132,11 @@ export function markdownToPhoneEditorHtml(markdown: string): string {
         ? splitLines(b.content)
             .map((line) => `<p>${inlineToHtml(line, none)}</p>`)
             .join('')
-        : listToHtml(b, none),
+        : // No phone editor keeps a line break inside a list item (Android
+          // splits the item there, iOS joins its lines without a space), so
+          // the editor opens such an item already split: what it shows is
+          // what it saves, on both phones.
+          listToHtml({ ...b, items: b.items.flatMap((item) => splitLines(item)) }, none),
     )
     .join('<br>');
 }
@@ -149,24 +154,11 @@ export function phoneHtmlToMarkdown(html: string): string {
 
 /**
  * An address as an attribute value: its quote escaped as well, or a `"` in it
- * would end the attribute early. `decodeDisplayHref` is the inverse.
+ * would end the attribute early. Both phones decode it again, so a tapped
+ * link hands back the address as stored.
  */
 function encodeHref(href: string): string {
   return encodeEntities(href).replace(/"/g, '&quot;');
-}
-
-/**
- * The address a phone hands back when a link is tapped, as it was before
- * `encodeHref`. iOS returns the attribute as written, escapes included, so
- * `?a=1&b=2` would open as `?a=1&amp;b=2`; Android decodes it already, and
- * decoding twice would turn a literal `&amp;` in an address into `&`.
- */
-export function decodeDisplayHref(href: string): string {
-  return href
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
 }
 
 /**
@@ -195,7 +187,7 @@ export function decodeDisplayHref(href: string): string {
  *    before it marks it, and the gap after the list went with it.
  *  - A list holding a right-to-left item becomes lines with typed markers. The
  *    library paints list markers off the canvas in a right-to-left paragraph
- *    (1.1.1, both list spans on Android), so an Arabic list would lose its
+ *    (1.3.0, both list spans on Android), so an Arabic list would lose its
  *    bullets and its numbers. The whole list changes, because a list split in
  *    two restarts its numbering, and gives up the hanging indent.
  *  - So does a list holding an item with a line break, each line after the
@@ -624,4 +616,65 @@ export function htmlToMarkdown(html: string, opts: { phone?: boolean } = {}): st
   endBlock();
 
   return serializeRich(blocks);
+}
+
+/**
+ * Every link in a phone editor, in the offsets its selection uses, read from
+ * the HTML it hands back (`getHTML`, `onChangeHtml`). The library reports only
+ * the link at the caret, and on an iPhone not even that at a link's END: it
+ * looks at the character after the caret. The link rules (`linkTarget`) need
+ * them all.
+ *
+ * `text` is the editor's own plain text (`onChangeText`), and it is the
+ * proof: the HTML's text, read as the editor lays it out (a `<p>` or `<li>`
+ * per paragraph, a `<br>` between blocks an empty one), must be exactly it,
+ * or there is no answer (null) rather than a wrong one. Both phones send that
+ * text, and count their selections and link ranges, without the zero-width
+ * spaces they keep in empty list items, so the offsets are the ones `setLink`
+ * and `removeLink` take. Adjacent pieces of one address are one link, as both
+ * editors treat them. An address comes back decoded, as the link panel shows
+ * it.
+ * `scripts/richtext-conformance.mjs` checks this against both libraries'
+ * parsers.
+ */
+export function phoneEditorLinks(html: string, text: string): LinkSpan[] | null {
+  let flat = '';
+  let started = false;
+  let depth = 0;
+  const open: { start: number; href: string }[] = [];
+  const links: LinkSpan[] = [];
+  const paragraph = () => {
+    if (started) flat += '\n';
+    started = true;
+  };
+  for (const tok of tokenize(html)) {
+    if (tok.t === 'text') {
+      if (depth > 0) flat += decodeEntities(tok.text).replace(/​/g, '');
+      continue;
+    }
+    const { name } = tok;
+    if (tok.t === 'open') {
+      if (name === 'p' || name === 'li') {
+        paragraph();
+        depth++;
+      } else if (name === 'br') {
+        if (depth > 0) flat += '\n';
+        else paragraph();
+      } else if (name === 'a') {
+        open.push({ start: flat.length, href: attr(tok.attrs, 'href') ?? '' });
+      }
+    } else if (name === 'p' || name === 'li') {
+      depth = Math.max(0, depth - 1);
+    } else if (name === 'a') {
+      const a = open.pop();
+      if (!a || flat.length === a.start) continue;
+      // Android writes a link with a mark inside it as one <a> per run.
+      const last = links[links.length - 1];
+      if (last && last.end === a.start && last.href === a.href) last.end = flat.length;
+      else links.push({ start: a.start, end: flat.length, href: a.href });
+    }
+  }
+  const same = (a: string) => a.replace(/​/g, '').replace(/ /g, ' ');
+  if (same(flat) !== same(text)) return null;
+  return links;
 }

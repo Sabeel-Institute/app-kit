@@ -1,0 +1,330 @@
+# app-kit's rich text on a phone: the harness app (harness/), on the Android
+# emulator and the iPhone simulator (.github/workflows/native.yml,
+# scripts/native-e2e.sh). Every result is read from what Save stored, shown
+# as text under "Saved", and the screenshots are for a person to look at
+# what only an eye can judge: the display, and its direction.
+appId: org.sabeelinstitute.appkit.harness
+name: Rich text on a phone
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Load empty"
+    timeout: 120000
+
+# Type, bold, and a link added at the caret. Then the Link button with the
+# caret at that link's end must open it as Edit link (#172): an iPhone reports
+# no link there, and opened an empty Add a link.
+- tapOn:
+    id: "load-empty"
+- tapOn:
+    id: "editor"
+- inputText: "Native line"
+# Every toolbar and panel control is tapped by its test id: Maestro matches
+# text without regard to case, and Gboard offers a word it has seen ("bold")
+# as a suggestion chip, which a tap on "Bold" hit instead of the toolbar.
+# Each toggle waits for the toolbar to show it took.
+- tapOn:
+    id: "rich-bold"
+- extendedWaitUntil:
+    visible:
+      id: "rich-bold"
+      selected: true
+    timeout: 10000
+- inputText: " bold"
+- tapOn:
+    id: "rich-bold"
+- extendedWaitUntil:
+    visible:
+      id: "rich-bold"
+      selected: false
+    timeout: 10000
+- inputText: " "
+- tapOn:
+    id: "rich-link"
+- assertVisible: "Add a link"
+- inputText: "https://ok.test/a"
+- tapOn:
+    id: "link-text"
+- inputText: "site"
+- tapOn:
+    id: "link-add"
+- extendedWaitUntil:
+    notVisible: "Add a link"
+    timeout: 10000
+- tapOn:
+    id: "rich-link"
+- assertVisible: "Edit link"
+- assertVisible: "https://ok.test/a"
+- takeScreenshot: 01-edit-link-from-its-end
+- tapOn:
+    id: "link-text"
+- eraseText: 10
+- inputText: "docs"
+- tapOn:
+    id: "link-save"
+- extendedWaitUntil:
+    notVisible: "Edit link"
+    timeout: 10000
+# Typing straight after the link stays plain.
+- inputText: "!"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "Native line\\*\\* bold\\*\\* \\[docs\\]\\(https://ok\\.test/a\\)!"
+    timeout: 10000
+- takeScreenshot: 02-typed-and-linked
+
+# The caret in the middle of a link: Edit link over the whole link, then
+# Remove link keeps the words.
+- tapOn:
+    id: "load-longlink"
+- tapOn:
+    id: "editor"
+- tapOn:
+    id: "rich-link"
+- assertVisible: "Edit link"
+- assertVisible: "https://ok.test/long"
+- assertVisible: "a long link whose words run on[\\s\\S]*"
+- tapOn:
+    id: "link-remove"
+- extendedWaitUntil:
+    notVisible: "Edit link"
+    timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "a long link whose words run on across several lines of the box so that a tap in the middle of the field lands inside the link"
+    timeout: 10000
+
+# A tap on the editor's border, outside its text, focuses it: an iPhone lays
+# the padding out around its text view, where a tap once reached nothing.
+- tapOn:
+    id: "load-empty"
+- tapOn:
+    id: "editor"
+    point: "50%,4%"
+- inputText: "edge"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "edge"
+    timeout: 10000
+
+# An empty list item above a link, as Enter at the end of an item leaves one:
+# Link at the link's end still opens it as Edit link, and a new name replaces
+# exactly its words (#7). An iPhone keeps a hidden character in the empty
+# item, which its offsets once counted and the panel's did not. Each tap is
+# inside the text, to the right of a line, which puts the caret at its end:
+# "one" is the first line, and after the Enter the link's line is the last.
+- tapOn:
+    id: "load-listlink"
+- tapOn:
+    id: "editor"
+    point: "85%,22%"
+- pressKey: Enter
+- tapOn:
+    id: "editor"
+    point: "85%,80%"
+- tapOn:
+    id: "rich-link"
+- assertVisible: "Edit link"
+- assertVisible: "https://ok.test/e"
+- takeScreenshot: 03-edit-link-below-an-empty-item
+- tapOn:
+    id: "link-text"
+- eraseText: 10
+- inputText: "files"
+- tapOn:
+    id: "link-save"
+- extendedWaitUntil:
+    notVisible: "Edit link"
+    timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "- one\\n- \\n\\nsee \\[files\\]\\(https://ok\\.test/e\\)"
+    timeout: 10000
+
+# Typing on the blank line between two lists writes a line of its own, not
+# an item of the list above (#8), and erasing it again saves what was opened.
+# The middle of the editor is that blank line in this fixture.
+- tapOn:
+    id: "load-rich"
+- tapOn:
+    id: "editor"
+- inputText: "x"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "[\\s\\S]*\\n- two\\n\\nx\\n\\n1\\. first[\\s\\S]*"
+    timeout: 10000
+- takeScreenshot: 04-typed-between-lists
+- tapOn:
+    id: "editor"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+
+# Every element of the vocabulary, opened, touched and saved: the same bytes.
+# Then reopened from what was saved, and the same again.
+- tapOn:
+    id: "load-rich"
+- tapOn:
+    id: "editor"
+    point: "60%,10%"
+- inputText: "x"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+# The typing reached the editor, or the line above proves nothing.
+- assertVisible: "Edited since opened"
+- takeScreenshot: 05-rich-saved
+- tapOn:
+    id: "reopen"
+- tapOn:
+    id: "editor"
+    point: "60%,10%"
+- inputText: "x"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+# The typing reached the editor, or the line above proves nothing.
+- assertVisible: "Edited since opened"
+
+# Lists from the toolbar.
+- tapOn:
+    id: "load-empty"
+- tapOn:
+    id: "editor"
+- tapOn:
+    id: "rich-bullets"
+- inputText: "one"
+- pressKey: Enter
+- inputText: "two"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "- one\\n- two"
+    timeout: 10000
+
+# An old list item with a line break opens as an item per line, so a save
+# keeps what a phone shows rather than joining the lines.
+- tapOn:
+    id: "load-itembreak"
+- tapOn:
+    id: "editor"
+- inputText: "x"
+- eraseText: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "- word\\n- meaning\\n- next"
+    timeout: 10000
+
+# A mention, picked from the list the editor opens.
+- tapOn:
+    id: "load-empty"
+- tapOn:
+    id: "editor"
+- inputText: "Over to @Sa"
+- tapOn: "Mention Sara Example"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible:
+      id: "saved"
+      text: "Over to @sara\\s*"
+    timeout: 10000
+
+# Arabic and English, saved as opened, for the display's direction: Arabic
+# starts on the right, its list item keeps a marker.
+- tapOn:
+    id: "load-arabic"
+- tapOn:
+    id: "save"
+- extendedWaitUntil:
+    visible: "Saved as opened"
+    timeout: 10000
+# Nothing was typed here, and the indicator the round trips above rely on
+# says so: it is not simply always on.
+- assertVisible: "Not edited since opened"
+- takeScreenshot: 06-arabic-display
