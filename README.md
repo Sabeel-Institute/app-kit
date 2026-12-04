@@ -9,4 +9,7 @@ and their tests. See `docs/DESIGN-RICH-TEXT.md`.
 
 `harness/` is an app with one screen of it, which the browser
 (`npm run test:web`) and phone (`maestro/`, `scripts/native-e2e.sh`) checks
-drive; CI runs them on Android and an iPhone simulator.
+drive. CI runs them on Android for every pull request, and on an iPhone
+simulator for every main push and for a pull request with the `ios` label
+(adding the label starts them). A change to an editor or its converters
+deserves the label.

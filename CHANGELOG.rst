@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+- CI runs the iPhone flows on every main push and on a pull request with
+  the ``ios`` label, no longer on every pull request; its steps have time
+  limits of their own.
 - Rich text core, from Kanban: the stored format, the converters for both
   editors and the phone display, agent markdown, mentions and people
   matching.
