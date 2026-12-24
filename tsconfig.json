@@ -20,6 +20,7 @@
   },
   "include": [
     "src/rich-text/core/**/*",
+    "src/assistant-sign-in/**/*",
     "src/rich-text/ui/components/mentionAnchor.ts",
     "test/**/*"
   ]

@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+- ``assistant-sign-in``: how a person's AI assistant signs in to an app's
+  MCP server, from the LMS and Kanban, which each had their own. Connections
+  made with either keep working.
 - CI runs the iPhone flows on every main push and on a pull request with
   the ``ios`` label, no longer on every pull request; its steps have time
   limits of their own.

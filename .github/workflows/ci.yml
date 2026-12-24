@@ -34,7 +34,7 @@ jobs:
       - name: dist/ is the build of src/
         run: npm run build:dist && git diff --exit-code -- dist
       - name: The compiled core loads in Node
-        run: node -e "const k=require('./dist/rich-text/core'); if (typeof k.parseRich!=='function'||typeof k.linkTarget!=='function') process.exit(1)"
+        run: node -e "const k=require('./dist/rich-text/core'); const a=require('./dist/assistant-sign-in'); if (typeof k.parseRich!=='function'||typeof k.linkTarget!=='function'||typeof a.assistantSignIn!=='function') process.exit(1)"
 
   # What a phone draws and saves, against Node ports of the library's two
   # HTML parsers: every realistic document, and the adversarial set.

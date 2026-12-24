@@ -8,6 +8,7 @@ figures, in code, docs, tests or commit messages.
 `docs/DESIGN-RICH-TEXT.md` is the design and the source of truth for rich
 text: what lives here, what each app keeps, the link rules, and the test
 strategy. Read it before changing anything under `src/rich-text/`.
+`docs/DESIGN-ASSISTANT-SIGN-IN.md` is the same for `src/assistant-sign-in/`.
 
 ## Layout
 
@@ -23,6 +24,9 @@ strategy. Read it before changing anything under `src/rich-text/`.
   the stand-ins `theme.ts`, `openLink.ts`, `viewState.ts`,
   `components/ui.tsx` and `components/Sheet.tsx` keep the files' imports
   as they were in Kanban.
+- `src/assistant-sign-in/`: how a person's AI assistant signs in to an app's
+  MCP server. Runs in the app's Cloud Function, on Node's built-ins alone.
+  Compiled to `dist/` like the core.
 - `test/`: Vitest. `npm test`, `npm run typecheck`.
 - `harness/`: an Expo app with one screen of the rich text, never shipped
   to the apps: Load buttons open the editor on a fixture
@@ -53,6 +57,10 @@ patch here once answered.
 - **A change to the stored format is a rollout question**: old app
   versions keep reading what new ones write. Say in the change which
   version floor it needs.
+- **A connected assistant stays connected.** The client id and the stored
+  tokens of `src/assistant-sign-in/` are held by people's assistants for
+  months. Read what earlier versions wrote; never edit the first block of
+  `signIn.test.ts` to match new code.
 - Apps pin app-kit by commit; a change here reaches an app only when the
   app moves its pin.
 
@@ -65,7 +73,7 @@ pull request:
 
 | Job | What | Locally |
 |---|---|---|
-| core | unit tests, type checks, `dist/` is the build | `npm test` |
+| core | unit tests (the assistant sign-in's included), type checks, `dist/` is the build | `npm test` |
 | conformance | the phone parsers' ports against the browser | `npm run conformance` |
 | web | the browser editor, panel, display, mentions | `npm run test:web` |
 | android | the phone editor on the emulator | `scripts/native-e2e.sh android` |
