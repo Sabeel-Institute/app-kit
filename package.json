@@ -11,7 +11,11 @@
     },
     "./rich-text/ui": "./src/rich-text/ui/index.ts",
     "./rich-text/ui/display": "./src/rich-text/ui/display.ts",
-    "./rich-text/ui/editor": "./src/rich-text/ui/editor.ts"
+    "./rich-text/ui/editor": "./src/rich-text/ui/editor.ts",
+    "./assistant-sign-in": {
+      "types": "./dist/assistant-sign-in/index.d.ts",
+      "default": "./dist/assistant-sign-in/index.js"
+    }
   },
   "typesVersions": {
     "*": {
@@ -26,6 +30,9 @@
       ],
       "rich-text/ui/editor": [
         "src/rich-text/ui/editor.ts"
+      ],
+      "assistant-sign-in": [
+        "dist/assistant-sign-in/index.d.ts"
       ]
     }
   },
@@ -34,7 +41,7 @@
     "src"
   ],
   "scripts": {
-    "build:dist": "tsc -p tsconfig.build.json",
+    "build:dist": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.assistant.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "typecheck:ui": "tsc -p tsconfig.ui.json --noEmit",

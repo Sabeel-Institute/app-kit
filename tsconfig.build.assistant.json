@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "outDir": "dist/assistant-sign-in",
+    "rootDir": "src/assistant-sign-in"
+  },
+  "include": ["src/assistant-sign-in/**/*"]
+}
