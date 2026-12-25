@@ -70,8 +70,8 @@ flowchart TB
   and blur handling (`useMentionPolicy`). The mention work moves as it is,
   with its tests: the trigger, the placement over the caret and the
   keyboard handling were each paid for once.
-- **The rules** now written in Kanban's `CLAUDE.md` under "Descriptions and
-  comments are rich text" move to app-kit's `CLAUDE.md`. Each app's own file
+- **The rules** now written in Kanban's own instructions under "Descriptions and
+  comments are rich text" move to app-kit's `AGENTS.md`. Each app's own file
   then points there.
 
 **Stays in each app**
