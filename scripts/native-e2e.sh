@@ -28,11 +28,12 @@ if [ "$platform" = android ]; then
   command -v adb >/dev/null || { echo "native-e2e: adb is not on PATH" >&2; exit 2; }
   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] \
     || { echo "native-e2e: no booted Android emulator (adb)" >&2; exit 1; }
-  # Before the build, whose load brings it on: Android says "Pixel Launcher
-  # isn't responding", over whatever app comes after, and Maestro sees only
-  # that. The harness app crashing still fails the flow: what it waits for
-  # never shows.
+  # Android says "Pixel Launcher isn't responding" over whatever app comes
+  # after, and Maestro sees only that. The option stops new ones and leaves one
+  # already up, which a slow emulator raises while it boots, so that is closed.
+  # The harness app crashing still fails the flow: what it waits for never shows.
   adb shell settings put global hide_error_dialogs 1
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
   CI=1 npx --no-install expo prebuild --platform android --no-install >/dev/null
   (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --quiet)
   apk=android/app/build/outputs/apk/release/app-release.apk
