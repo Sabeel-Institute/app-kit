@@ -1,4 +1,4 @@
-# app-kit — working rules for Claude
+# app-kit: working rules for agents
 
 Shared code that runs inside the Sabeel Institute apps (Kanban, the LMS).
 Build, test and release tooling is `Sabeel-Institute/ci-tools`, not here.
