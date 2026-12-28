@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ----------
 
+- The Android device test runs on an emulator only, never on a real phone or
+  tablet adb has found over Wi-Fi.
 - ``assistant-sign-in``: how a person's AI assistant signs in to an app's
   MCP server, from the LMS and Kanban, which each had their own. Connections
   made with either keep working.

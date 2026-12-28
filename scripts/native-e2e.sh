@@ -26,6 +26,12 @@ mkdir -p "$out"
 cd "$root/harness"
 if [ "$platform" = android ]; then
   command -v adb >/dev/null || { echo "native-e2e: adb is not on PATH" >&2; exit 2; }
+  # An emulator, never a real phone or tablet, which adb finds over Wi-Fi with
+  # nothing plugged in. adb reads ANDROID_SERIAL; Maestro is told by --device.
+  serial=$(adb devices | sed -n 's/^\(emulator-[0-9]*\)\tdevice$/\1/p')
+  [ "$(printf '%s\n' "$serial" | grep -c .)" -eq 1 ] \
+    || { echo "native-e2e: needs exactly one Android emulator; found: ${serial:-none}" >&2; exit 1; }
+  export ANDROID_SERIAL=$serial
   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] \
     || { echo "native-e2e: no booted Android emulator (adb)" >&2; exit 1; }
   # Android says "Pixel Launcher isn't responding" over whatever app comes
@@ -39,7 +45,7 @@ if [ "$platform" = android ]; then
   apk=android/app/build/outputs/apk/release/app-release.apk
   [ -f "$apk" ] || { echo "native-e2e: the build made no $apk" >&2; exit 1; }
   adb install -r "$apk" >/dev/null
-  device=()
+  device=(--device "$serial")
 else
   [ "$(uname)" = Darwin ] || { echo "native-e2e: ios needs macOS and Xcode" >&2; exit 2; }
   udid=$(xcrun simctl list devices available -j | node -e '
